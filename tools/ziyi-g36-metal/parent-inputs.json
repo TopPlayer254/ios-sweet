@@ -1,0 +1,328 @@
+{
+  "parentStageManifestSHA256": "4795b1bf8736b989a3b0eebb3e8248bb6549e3e2032fd19900696cef208d960b",
+  "origins": {
+    ".gitmodules": {
+      "stagedSHA256": "af257c4eea366ee8e3865cb32d06ab649cd4e17e851a8357122460d9b8e85620"
+    },
+    "drivers/AdrenoMetal/bridge/FrontendChecks.h": {
+      "stagedSHA256": "f13281e96fdbb4b1f6633bf0648df146c8bf5d6db5648b319f19466257838217"
+    },
+    "drivers/AdrenoMetal/bridge/NativeMetalBridge.h": {
+      "stagedSHA256": "5deb52c8cbb9097e8431f719cced1b534eed5a1e87410ca86f78478c09b08448"
+    },
+    "drivers/AdrenoMetal/bridge/NativeMetalBridge.rs": {
+      "stagedSHA256": "cbc9e03c6897bcb57d86cb86d9bf4858c639777a59549f759983bf6ca13c87c5"
+    },
+    "drivers/AdrenoMetal/bridge/NativeMetalObjects.h": {
+      "stagedSHA256": "6376270fa5fa7201d76ad7f37b58cadc05c2bf49891e83abc083e63678d80b24"
+    },
+    "drivers/AdrenoMetal/bridge/NativeMetalObjects.rs": {
+      "stagedSHA256": "64224aac1c9dba3dfc910487bf01017272f47d482fe3007a2801ed1806d6c3c4"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0001-optional-constant-output-members.patch": {
+      "stagedSHA256": "af8eadbab4c9bc2576b14abea5308abfbc95aafb33a3c53b72117d3b1e535919"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0002-resource-wait-storage-dependencies.patch": {
+      "stagedSHA256": "bd36d4f0b8bf21a7b409bd65e5d6f1a24397fc1fb24113bbf215c68a9a71a29f"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0003-cache-device-entry-point-priming.patch": {
+      "stagedSHA256": "f865084d147f3111d406a91d2d400fc29f75b9b7381250489efe04b1098f8839"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0004-fold-constant-global-field-loads.patch": {
+      "stagedSHA256": "0783ad2223da6b7c5902c3a128b0cb489e2440cb6eec1ed1a196c2a304b3c4a3"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0005-skip-draws-without-a-pipeline.patch": {
+      "stagedSHA256": "d99f4ef5fe5893b16c4d6aa3548ec8bacf8429a49b3395eee4e2b0f4ec6b290b"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0006-batch-barriers-and-key-hash-neutral-maps.patch": {
+      "stagedSHA256": "bba26d2ef307234c4858b9906f5894e167e640d4bb48d68280e505407b3ac211"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0007-optional-shader-cache-directory.patch": {
+      "stagedSHA256": "cd169276534ec265c10a2dd557ce986ab1d31989aa2624f4787e9a3f2082dcf3"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0008-llvm-bitreverse.patch": {
+      "stagedSHA256": "62fe7871d3695277e46bc2020dd5e2dbd3c1f5ec4e631d2ca69f772b19a4d9dc"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0009-patch-with-no-control-points.patch": {
+      "stagedSHA256": "f5d2a9a864064803a0dac4e9f3ada4235b08433edfe0587ebe023aed9f02e82f"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0010-core-image-kernel-libraries.patch": {
+      "stagedSHA256": "8ca93e8f6e31ddfb502df5497ea68480dbcb2fdbafd7b0ea5c6f546e60dbe6e2"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0011-two-plane-shadow-as-memory-lies.patch": {
+      "stagedSHA256": "2b7c8449367ab3a78268101d88640a4328be27ae9b96235c9a1dc1d3cdf20e4a"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0012-srgb-extended-range-blend-rounded-model.patch": {
+      "stagedSHA256": "72ceaa0fff8f3e5d5ac62165eb92048ee6e99004d46f9a3fb067545267009e2d"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0013-growing-memory-blocks.patch": {
+      "stagedSHA256": "f1e4b65499f1a65f135a18d23b3dd5ee61453f599f824c0913e5c6f35b2468c1"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0014-in-place-written-textures.patch": {
+      "stagedSHA256": "22c5374e7672fe0eca9554611c9f0e7f6fa4097f4815d29bc9d75b622ba75673"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0015-in-place-written-host-page-textures.patch": {
+      "stagedSHA256": "10aff3b6d9c31d14cc8486622afc7da53de29f359bc4b3edf0b5efcf9be47369"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0016-refuse-rebinds.patch": {
+      "stagedSHA256": "13caa51b08f68622286de41b6e4232ad364114cf8c93b60336d6158706b36709"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0017-heap-texture-size-a-multiple-of-its-alignment.patch": {
+      "stagedSHA256": "30233bfbd397aef5538a1b797ff1521c26c9d32c32c0f607fa35f53eb92058b0"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0018-memory-census-bytes.patch": {
+      "stagedSHA256": "2fca303f0f9564e8debf7476e35733775ef4be542f107fd580813a68fd772612"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0019-allocation-sites.patch": {
+      "stagedSHA256": "88b59f2bbfca27fbec78f846b3e3725acc616f596d5228633751e686adc25cb3"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0020-written-host-page-textures-in-place-at-any-size.patch": {
+      "stagedSHA256": "fd01025c0f40fba6f8670c75f78b10047c08a442edb696130fa30d86f74faa55"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0021-coordinate-coherent-memory-pool-growth.patch": {
+      "stagedSHA256": "892613b2be03da65f640fa3799294c7faa8cab7378615e1d523189ed80f91b41"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0022-bound-idle-command-pools-on-ios.patch": {
+      "stagedSHA256": "329e34fefea8d2fd5d45714a737fa5692ac0c12ab09a57f8693e432edca7fc02"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0023-preserve-metal-stages-and-host-visibility.patch": {
+      "stagedSHA256": "0bbb74a3620142601dd348a2f2d3d037c84fd65256b4d697144ad3b74fb78ab8"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0024-gpu-capture-metal-workload-metadata.patch": {
+      "stagedSHA256": "3411c454caad56960a99c0d45554a2f6a586a887f24839a3c90ad22946940b7a"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0025-gpu-capture-copy-source-metadata.patch": {
+      "stagedSHA256": "2c179a7c9f7d310d7b88855843535ef98cb3021a416ad2acba2efb9ad3108a6a"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0026-order-internal-copy-groups-and-capture-pass-splits.patch": {
+      "stagedSHA256": "89f100b5f2abce67d66b93e2885cb653b5156993245650f0c94b022a1de6a3b4"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0027-discard-inline-first-copy-summary.patch": {
+      "stagedSHA256": "6390cec2173937964fa35effdf894787efab13f762d14b6f930f52d5fc61c185"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0028-defer-pass-begin-for-memoryless-colors.patch": {
+      "stagedSHA256": "75349ef0e4392d85c6a4b08d1b67f1021c08634fbe286b52b688012b17a95554"
+    },
+    "drivers/AdrenoMetal/bridge/patches/0029-capture-shader-inputs-and-driver-output.patch": {
+      "stagedSHA256": "295862753960fb5af693baf77f3dee3b304c2ed08e67a94b02fe7d293d922fee"
+    },
+    "drivers/AdrenoMetal/bridge/patches/series": {
+      "stagedSHA256": "0cf0f85f988fc9d3e3b90a83e3931d394e10d782d21f7e53d5d7aaf34f02fae2"
+    },
+    "drivers/AdrenoMetal/CacheExport.h": {
+      "stagedSHA256": "57e208749225d9ae13e934478352f0d39749c2c4be0f6735b3f93c4616708009"
+    },
+    "drivers/AdrenoMetal/ExceptionDiag.h": {
+      "stagedSHA256": "86bc694b8b93dd450cbf081c6d44f01742565d2132a020846f41ed2a072e118e"
+    },
+    "drivers/AdrenoMetal/GpuScanoutClient.h": {
+      "stagedSHA256": "605347a974d1fccfd35ecdb859f06a33be290e30705f8463ad50a1569c5b0619"
+    },
+    "drivers/AdrenoMetal/GpuScanoutPresenter.h": {
+      "stagedSHA256": "5a3239c15abb20da6301c3f553415e189b85476b67c5186202f8976d96599049"
+    },
+    "drivers/AdrenoMetal/HostMetalCommandServer.h": {
+      "stagedSHA256": "8cfd04e1231659dce2a487013aa41a8e447e9703eb6eaebe443380bbf60eece3"
+    },
+    "drivers/AdrenoMetal/LICENSE": {
+      "stagedSHA256": "c51a32dfc2140d3d56f796a3a7010e574f2e3649b97c42e010303ad57f848265"
+    },
+    "drivers/AdrenoMetal/NativeAdrenoMetalConfig.h": {
+      "stagedSHA256": "bfb8274e158dbadff623141824b11297b1f36d1e9e346aa6a8f3fe7544d4a66b"
+    },
+    "drivers/AdrenoMetal/NativeAdrenoMetalPlugin.mm": {
+      "stagedSHA256": "ca50e2edc841f24bc6ef48d3c3abdf85df3bd9b6958a020ef3fc062ebef95210"
+    },
+    "drivers/AdrenoMetal/NativeAdrenoSystemFormatPolicy.h": {
+      "stagedSHA256": "233fdf82f34320bda352ae9bb0f63d765e772f2d1162b93528d6ba2184432c67"
+    },
+    "drivers/AdrenoMetal/NativeAdrenoUserTest.h": {
+      "stagedSHA256": "7b2dd2d1822a4a8794f965f93c9c9788f3fd025c6801269d2f73bd296f845aba"
+    },
+    "drivers/AdrenoMetal/NativeBridgeMetalFrontend.h": {
+      "stagedSHA256": "17e44c6ea5a4b1f04c91aa05b5d9256d3776caf13296f84425e2a34d5de71e94"
+    },
+    "drivers/AdrenoMetal/NativeBridgeMetalFrontend.mm": {
+      "stagedSHA256": "0ced3abc07dafd683e0d1972fbc76c555b38322fb576236f3ced78ced38a7fdb"
+    },
+    "drivers/AdrenoMetal/NativeMetalBridgePhase.h": {
+      "stagedSHA256": "6f772f1249ecfc8d6629dd946aa0473ac81bff9fb60c9c1c80684fd758fffac0"
+    },
+    "drivers/AdrenoMetal/NativeTurnipSmoke.h": {
+      "stagedSHA256": "75bdffcb312402df516016dfc7c12a4afeaa97e2efeace5e8ece179329085f3b"
+    },
+    "drivers/AdrenoMetal/OfflineMetalCommandWire.h": {
+      "stagedSHA256": "414efa751a89014242c5399d82390ea4764d7463c8a854856840078ccfe17f9a"
+    },
+    "drivers/AdrenoMetal/OfflineMetalDepthStencilWire.h": {
+      "stagedSHA256": "0eb7dde2abd1700d7338d2cee02f2443192d624a51824fbeb0a35f95a72a69f6"
+    },
+    "drivers/AdrenoMetal/OfflineMetalEventWire.h": {
+      "stagedSHA256": "081d6e455aa7bf2b5639b24f9b2fde2cbc4dbc90aad9e0729bc32d0e4e938228"
+    },
+    "drivers/AdrenoMetal/OfflineMetalFenceWire.h": {
+      "stagedSHA256": "e56f167263263963c54bd8c1498e30e4a1fcb0524e0397b3a074a95c809a2485"
+    },
+    "drivers/AdrenoMetal/OfflineMetalFunctionWire.h": {
+      "stagedSHA256": "1102f8b9ab25edcddd1f4ec9c8d0007047a25c7f2bf8c4c8b10681575f031393"
+    },
+    "drivers/AdrenoMetal/OfflineMetalQueueWire.h": {
+      "stagedSHA256": "8d82bdc86d43027825e6d227347c0a8aedce89ec28c62bdaac8b4ea95b33f143"
+    },
+    "drivers/AdrenoMetal/OfflineMetalSessionWire.h": {
+      "stagedSHA256": "03d6ac0bec83be6f35895af80b4bb45513e300fca357f155ec0155da9facb9bb"
+    },
+    "drivers/AdrenoMetal/OfflineMetalSharedEventWire.h": {
+      "stagedSHA256": "45c7daa2c1de61ca758c4be56b80e7cbfd34475c7da46f8fe8ce8a4ef5e1b747"
+    },
+    "drivers/AdrenoMetal/OfflineMetalTextureWire.h": {
+      "stagedSHA256": "bf898f4d940ffc99812ce6df8244f8099ff76efcf113cb95e6fc9b031a289451"
+    },
+    "drivers/AdrenoMetal/OfflineMetalVertexWire.h": {
+      "stagedSHA256": "bebf27559082c7742cbf5e40780c10b3044966a866e95a5f2c7efb734ace76b3"
+    },
+    "drivers/AdrenoMetal/OfflineMetalWire.h": {
+      "stagedSHA256": "8c52d55df800c7d60a62c647fd2cb69208f1be2d4571b152384e0ca657dabf95"
+    },
+    "drivers/AdrenoMetal/OriginalAcceleratorABI.h": {
+      "stagedSHA256": "211e922f9b760ddec2e3453db6584bac57597b3d39e4bf0d013c1b2debd53365"
+    },
+    "drivers/AdrenoMetal/OriginalGPUProviderABI.h": {
+      "stagedSHA256": "e7c7c25f4ad8c909e78ae1bb647cccd12fb3201d2787157e610b3d9a03b269c5"
+    },
+    "drivers/AdrenoMetal/PrimeShaders.h": {
+      "stagedSHA256": "962059c7793e875fa846d330d1c4776ec43f2d477ecb27d97bbba91dd1d4ca5c"
+    },
+    "drivers/AdrenoMetal/README.md": {
+      "stagedSHA256": "7488cc9dd3b955e711d678e7ca569b8f0ac9ae7ae46c71aef2dbe7f975c78064"
+    },
+    "drivers/AdrenoMetal/shaders/smoke_fill.comp": {
+      "stagedSHA256": "5bb908d398b6553790b167dd7dd78b7ab5865816c9f127856eebf6a30ce16931"
+    },
+    "drivers/AdrenoMetal/shaders/smoke_triangle.frag": {
+      "stagedSHA256": "ce531f1b3679267823a0e587372e9f42445c0d6c2c767f3e531105f9d2ce9e0f"
+    },
+    "drivers/AdrenoMetal/shaders/smoke_triangle.vert": {
+      "stagedSHA256": "a4e37afa9e9065e556c5ea79dc0119e6621bebe39749aae83279bce9d15ab8de"
+    },
+    "drivers/AdrenoMetal/ZiyiMetalPolicy.h": {
+      "stagedSHA256": "43390811467c9fc9d10fe32223fdbe6849274c58a31e90979211e2da9793acc8"
+    },
+    "drivers/AdrenoMetal/ZiyiNativeMemoryContract.h": {
+      "stagedSHA256": "e5e90997a51f3a14094111e3705a3f2cd6474ad9c2a3fb78aab7951f7f831bee"
+    },
+    "drivers/AdrenoZiyi/NativeAdrenoABI.h": {
+      "stagedSHA256": "0521fb171b26fd66faa89360ce37e304bdfa7c541163b4fe95107430df098d70"
+    },
+    "drivers/AdrenoZiyi/ZiyiNativeMemoryContract.h": {
+      "stagedSHA256": "e5e90997a51f3a14094111e3705a3f2cd6474ad9c2a3fb78aab7951f7f831bee"
+    },
+    "LICENSE": {
+      "stagedSHA256": "5b1d3d911103cb0f41641ec0964c5ac1f7e229f57aa072b6ac38bae913a1307b"
+    },
+    "patches/mesa/freedreno-tools-nir.patch": {
+      "stagedSHA256": "77e966b6e9a725892d10889a4d8deeefb03a32ae3a007904868132e56350191f"
+    },
+    "patches/mesa/ir3-darwin-build-id.patch": {
+      "stagedSHA256": "be3ca7840a16cb7696d8d7e67195c8d097cf0e38a3b5011edc674a5aed9c6975"
+    },
+    "patches/mesa/ir3-portable-asm-roundtrip.patch": {
+      "stagedSHA256": "bfc5552bc2bd6e1668d75773cce7bf62fd19065e6281bf7da49f9ddfc2e79339"
+    },
+    "patches/mesa/offline-adreno-compiler-probe.patch": {
+      "stagedSHA256": "b7d7a113beb5ef99edea24858d906194d4b4755c987520545ad2f7f3136bb4fb"
+    },
+    "patches/mesa/turnip-buffer-image-rectangle.patch": {
+      "stagedSHA256": "921a42126a81a79f34bfbb75b96c8a94184bbc8cf295962a67a42af168a1522b"
+    },
+    "patches/mesa/turnip-builtin-shader-pack.patch": {
+      "stagedSHA256": "3c606dc99643c3ca3e4736c5783348cd85cbff3fbc55161e53226ab459f34473"
+    },
+    "patches/mesa/turnip-darwin-async-submit.patch": {
+      "stagedSHA256": "da4ede58fdb51c1808841525fe80aa1432ee3e2b80e47f1dd24d0fdeb08fc3fc"
+    },
+    "patches/mesa/turnip-darwin-bo-lifetime-v2-map.patch": {
+      "stagedSHA256": "89aa533610b4d8312b385063399807951132fdba56bf8ded7aeca1cf9a1024d1"
+    },
+    "patches/mesa/turnip-darwin-cached-coherent-memory.patch": {
+      "stagedSHA256": "b07cbf770e19bee1b4ebcdb3f328308f8553058d558b5f2cf2c7645e544ad0eb"
+    },
+    "patches/mesa/turnip-darwin-copy-metadata.patch": {
+      "stagedSHA256": "434377f5ca227fedf360af4d1bea9e0862ec5897c32b017e8197c425e704cab0"
+    },
+    "patches/mesa/turnip-darwin-kmd.patch": {
+      "stagedSHA256": "9c68f97acec8a55c0679f180021576f16a1d273d84cad8d55f3b1c6b70d11ab1"
+    },
+    "patches/mesa/turnip-darwin-metal-cache-stats.patch": {
+      "stagedSHA256": "aa3d21c77319750393e7f6b47f1529ba94aee4ffb4171fba4334f7a2e047767a"
+    },
+    "patches/mesa/turnip-darwin-perfetto-capture.patch": {
+      "stagedSHA256": "e4c48b3e03429189aef3971def96dfe14c070265aecfd92911db8fcd890617e7"
+    },
+    "patches/mesa/turnip-darwin-pm4-capture.patch": {
+      "stagedSHA256": "9b4bea318f67b52966653b6f56b3ce7106b78ebabd644ebb154cc0fa548f79e6"
+    },
+    "patches/mesa/turnip-darwin-shader-capture.patch": {
+      "stagedSHA256": "8571e3715f7c6563f8bf35294862eabf6b1dbadc1e006eede421d5c6feb76d42"
+    },
+    "patches/mesa/turnip-darwin-submitted-pass-profile.patch": {
+      "stagedSHA256": "2b4689c88aca908f77531c198250469e5376bae22c65e830eeee70cf91ea7a0f"
+    },
+    "patches/mesa/turnip-darwin-trace-queue-accounting.patch": {
+      "stagedSHA256": "5513274038d1cae851edc074f74007af624614033455301c9125f16685021c61"
+    },
+    "patches/mesa/turnip-empty-scissor.patch": {
+      "stagedSHA256": "dec657626dcd8e8d3f1447e44574f31e4afb8c90b6ebf7d589ba10ee0f8b6461"
+    },
+    "patches/mesa/turnip-graphics-cache-feedback.patch": {
+      "stagedSHA256": "07f397e38d9acfb0085db4c19567c84fd8a3bcd63d6fd05192857abfbde5aed2"
+    },
+    "patches/mesa/turnip-host-import-images.patch": {
+      "stagedSHA256": "8bc141db41848a59b16493b4ca8a359e0f18f1cad5f14147ff18d15f79c0c3c4"
+    },
+    "patches/mesa/turnip-render-mode-for-attachment-memory.patch": {
+      "stagedSHA256": "58acea24d9e24a2beb03ad3198f08668bb5b0efa9fbb86a325218fda062c3cad"
+    },
+    "patches/mesa/turnip-resource-submit-v2.patch": {
+      "stagedSHA256": "5b6eaa1fe43ff146287850b11812f7ad1a416117a84600683b6678c107474fb1"
+    },
+    "patches/mesa/turnip-tile-store-allocation-error.patch": {
+      "stagedSHA256": "322863883707afbfdf707cbc3e435b0333fbf842161319abde776f8b42bb638e"
+    },
+    "patches/mesa/turnip-unaligned-buffer-image-batch.patch": {
+      "stagedSHA256": "b75bae2f6c73481add8764372dbf420dc83c12342093e1c1ed5c78b452e184a0"
+    },
+    "scripts/build-adreno-metal-bridge.py": {
+      "stagedSHA256": "30576a8e14304c4c497237c1b285f27d225ae01cea8b923912f705cc34b55b55"
+    },
+    "scripts/build-adreno-metal-plugin.py": {
+      "stagedSHA256": "24a3bb2661cdd983d4ca8a7e0eb7f27e7d598bd4afac892ff43cc20fcd7e75c3"
+    },
+    "scripts/build-turnip-darwin.py": {
+      "stagedSHA256": "c0fbf4d678e1581ff126e393360be6ace69cb98a25adfa4cdbf713a47aca1c82"
+    },
+    "scripts/check-native-metal-frontend-host.py": {
+      "stagedSHA256": "839df92486576346a5f951512ede509a054eaae32fc29fa20814fed778dc4160"
+    },
+    "scripts/check-turnip-darwin-host.py": {
+      "stagedSHA256": "6b7b928fd1072e9dfe5db1954895cf59075aa4b13ddba2e3f6ae644eace552c6"
+    },
+    "scripts/data/adreno-compiler-inputs.json": {
+      "stagedSHA256": "df0ff0c9454ece0bba6964f609e173b91dd1d3566de835fb32f1941428f2ac74"
+    },
+    "scripts/data/gpu-metal-vulkan-inputs.json": {
+      "stagedSHA256": "7070885e03b8d37c773c8110b67f457d1bd5e5948aa15dffd50dd17ec8a0ac4a"
+    },
+    "scripts/data/native-adreno-memory-inputs.json": {
+      "stagedSHA256": "1240f7b12fb27305fdfae0ca9a0d9f10925fc36c9df4ebe5f45690def04029cd"
+    },
+    "scripts/gen-turnip-smoke-shaders.py": {
+      "stagedSHA256": "780e71be571d71223bc8e49d7fb7f39e1cbb4b1e1afc95fc8c0ad0a4365f02f5"
+    },
+    "scripts/mesa_patch_identity.py": {
+      "stagedSHA256": "60f03967f4d2b56807b7b3d984181792cb810abbbc6392161d4c82b03d4433a7"
+    }
+  },
+  "preparationProof": "ports\\ziyi-ios-sweet\\gpu-g36-metal-frontend-20261125\\evidence-dec03\\package-prepare-v2\\audit.json",
+  "CPUOnly": true
+}

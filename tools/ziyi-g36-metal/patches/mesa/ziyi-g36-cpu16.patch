@@ -1,0 +1,123 @@
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -8,6 +8,9 @@
+  */
+ 
+ #include "tu_device.h"
++#ifdef TU_HAS_DARWIN
++#include "ZiyiNativeMemoryContract.h"
++#endif
+ 
+ #include "drm-uapi/drm_fourcc.h"
+ #include "git_sha1.h"
+@@ -1166,8 +1169,12 @@
+          : pdevice->info->props.max_storage_buffer_range_bytes;
+    props->maxPushConstantsSize = MAX_PUSH_CONSTANTS_SIZE;
+    props->maxMemoryAllocationCount = UINT32_MAX;
+-   /* VK_EXT_external_memory_host: the kernel pins whole 4 KiB pages. */
++   /* Host imports pin whole CPU pages; Adreno translations remain 4 KiB. */
++#ifdef TU_HAS_DARWIN
++   props->minImportedHostPointerAlignment = ZIYI_METAL_CPU_PAGE;
++#else
+    props->minImportedHostPointerAlignment = 4096;
++#endif
+    props->maxSamplerAllocationCount = 64 * 1024;
+    props->bufferImageGranularity = 64;          /* A cache line */
+    props->sparseAddressSpaceSize = pdevice->va_size;
+@@ -1244,7 +1251,11 @@
+    props->viewportBoundsRange[0] = INT16_MIN;
+    props->viewportBoundsRange[1] = INT16_MAX;
+    props->viewportSubPixelBits = 8;
+-   props->minMemoryMapAlignment = 4096; /* A page */
++   #ifdef TU_HAS_DARWIN
++   props->minMemoryMapAlignment = ZIYI_METAL_CPU_PAGE;
++#else
++   props->minMemoryMapAlignment = 4096;
++#endif
+    props->minTexelBufferOffsetAlignment = 64;
+    props->minUniformBufferOffsetAlignment = 64;
+    props->minStorageBufferOffsetAlignment = 4;
+@@ -3771,8 +3782,15 @@
+       vk_find_struct_const(pAllocateInfo->pNext, IMPORT_MEMORY_HOST_POINTER_INFO_EXT);
+ 
+    if (host_info && host_info->handleType) {
++      #ifdef TU_HAS_DARWIN
++      const bool host_range_valid = ziyi_metal_import_range_valid(
++         (uintptr_t)host_info->pHostPointer, pAllocateInfo->allocationSize);
++#else
++      const bool host_range_valid = !(((uintptr_t)host_info->pHostPointer |
++                                       pAllocateInfo->allocationSize) & 4095);
++#endif
+       if (host_info->handleType != VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT ||
+-          ((uintptr_t) host_info->pHostPointer | pAllocateInfo->allocationSize) & 4095) {
++          !host_range_valid) {
+          result = VK_ERROR_INVALID_EXTERNAL_HANDLE;
+       } else {
+          result = tu_bo_init_host(device, &mem->bo, host_info->pHostPointer,
+@@ -3909,8 +3927,14 @@
+                                      VkMemoryHostPointerPropertiesEXT *pMemoryHostPointerProperties)
+ {
+    VK_FROM_HANDLE(tu_device, device, _device);
++   #ifdef TU_HAS_DARWIN
++   const bool host_pointer_valid = ziyi_metal_import_range_valid(
++      (uintptr_t)pHostPointer, ZIYI_METAL_CPU_PAGE);
++#else
++   const bool host_pointer_valid = !((uintptr_t)pHostPointer & 4095);
++#endif
+    if (handleType != VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT ||
+-       !device->physical_device->has_host_import || ((uintptr_t) pHostPointer & 4095))
++       !device->physical_device->has_host_import || !host_pointer_valid)
+       return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+    /* Imported pages keep the owner's CPU mapping. The kernel derives GPU mapping
+     * attributes from those pages and completes CPU/GPU visibility before signaling
+diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -16,6 +16,7 @@
+ #include <mach/mach.h>
+ 
+ #include "NativeAdrenoABI.h"
++#include "ZiyiNativeMemoryContract.h"
+ #include "tu_darwin_async_abi.h"
+ 
+ #include "util/os_time.h"
+@@ -1714,6 +1715,8 @@
+ static VkResult
+ darwin_bo_init_host_recorded(struct tu_device *dev, struct tu_bo **out_bo, void *pointer, uint64_t size)
+ {
++   if (!ziyi_metal_import_range_valid((uintptr_t)pointer, size))
++      return vk_error(dev, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+    darwin_refresh_mapping_budget(dev, false);
+ 
+    struct darwin_connection &dw = *darwin_connection_for(dev);
+@@ -1833,6 +1836,8 @@
+ static VkResult
+ darwin_bo_map(struct tu_device *dev, struct tu_bo *bo, void *placed_addr)
+ {
++   if (placed_addr && ((uintptr_t)placed_addr & (ZIYI_METAL_CPU_PAGE - 1u)))
++      return vk_error(dev, VK_ERROR_MEMORY_MAP_FAILED);
+    struct darwin_connection &dw = *darwin_connection_for(dev);
+    if (bo->darwin_token || bo->darwin_map_id) {
+       VkResult result = darwin_unmap_cpu_storage(dev, bo->darwin_handle, &bo->map,
+@@ -1857,8 +1862,8 @@
+          bo->darwin_map_id = reply.map_id;
+          bo->darwin_token = 0;
+          bo->never_unmap = true;
+-         if (!reply.map_id || !reply.address || reply.bytes < bo->size ||
+-             (placed_addr && bo->map != placed_addr)) {
++         if (!reply.map_id || !ziyi_metal_cpu_map_valid(bo->size, reply.address,
++                                                      reply.bytes, (uintptr_t)placed_addr)) {
+             VkResult result = darwin_unmap_cpu_storage(dev, bo->darwin_handle, &bo->map,
+                                                      &bo->darwin_token, &bo->darwin_map_id);
+             if (result != VK_SUCCESS) {
+@@ -1889,7 +1894,8 @@
+       kIOMapCopybackCache : kIOMapWriteCombineCache;
+    uint32_t options = (placed_addr ? 0 : kIOMapAnywhere) | cache_mode;
+    kr = IOConnectMapMemory64(dw.conn, reply.token, mach_task_self(), &address, &length, options);
+-   if (kr != KERN_SUCCESS || !address || length < bo->size) {
++   if (kr != KERN_SUCCESS || !ziyi_metal_cpu_map_valid(bo->size, address,
++                                                    length, (uintptr_t)placed_addr)) {
+       bo->map = kr == KERN_SUCCESS ? (void *)(uintptr_t)address : NULL;
+       bo->darwin_token = reply.token;
+       VkResult result = darwin_unmap_cpu_storage(dev, bo->darwin_handle, &bo->map,

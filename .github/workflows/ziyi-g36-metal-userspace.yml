@@ -1,0 +1,44 @@
+name: ziyi-g36-metal-userspace
+on:
+  push:
+    branches: [codex/ziyi-g36-metal-userspace]
+    paths: [tools/ziyi-g36-metal/**, tools/gpu-buddy/**, .github/workflows/ziyi-g36-metal-userspace.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: g36-metal-userspace-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select available Apple SDK and install build tools
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          brew install llvm@21 glslang spirv-tools ninja bison flex pkgconf
+          rustup toolchain install 1.98.0 --profile minimal --target aarch64-apple-ios
+          if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
+      - name: Build real Turnip translator bridge and iOS16 Metal plugin
+        run: python3 tools/ziyi-g36-metal/scripts/g36-build.py --evidence "$GITHUB_WORKSPACE/g36-metal-evidence"
+      - name: Build GPU Buddy with an actual compiled Metal shader library
+        if: success()
+        run: |
+          if test -f tools/gpu-buddy/build-macos.py; then
+            python3 tools/gpu-buddy/build-macos.py --out "$GITHUB_WORKSPACE/g36-metal-evidence/gpu-buddy"
+          fi
+      - name: Retain original diagnostics and actual userspace binaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ziyi-g36-metal-userspace
+          path: |
+            g36-metal-evidence/
+            tools/ziyi-g36-metal/.cache/mesa-tu-ios-build.log
+            tools/ziyi-g36-metal/.cache/mesa-tu-ios-configure.log
+            tools/ziyi-g36-metal/build/mesa-tu-ios/meson-logs/
+            tools/ziyi-g36-metal/build/adreno-metal-bridge/build-ios.log
+          if-no-files-found: error

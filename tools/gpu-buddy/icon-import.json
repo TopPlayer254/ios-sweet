@@ -1,0 +1,81 @@
+{
+  "result": "GPU_BUDDY_ORIGINAL_ICONS_IMPORTED",
+  "archive": "C:\\Users\\rvc\\Downloads\\GPU Buddy Exports.zip",
+  "archiveSha256": "6191e72a3ab600153a596b0921ce713cbd6c8385ae73484094380c500505bcc8",
+  "files": [
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-20x20@2x.png",
+      "filename": "icon-20@2x.png",
+      "sha256": "613e1402738a72d6a8fda028d6604abcb6ae8f4eec4f91627ccfb78d4ad26d76",
+      "width": 40,
+      "height": 40,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-20x20@3x.png",
+      "filename": "icon-20@3x.png",
+      "sha256": "9ddf061056bba90242072c2f925f8647042888d3d6f3ebcad6ef85b021376e83",
+      "width": 60,
+      "height": 60,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-29x29@2x.png",
+      "filename": "icon-29@2x.png",
+      "sha256": "c640e02674dad7d2380e473c29823883b7a1362a236edc0b077bc45e81932cad",
+      "width": 58,
+      "height": 58,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-29x29@3x.png",
+      "filename": "icon-29@3x.png",
+      "sha256": "2c8ea6939779255e551208db07f73268d021e54c485679955101e6069b7cf56f",
+      "width": 87,
+      "height": 87,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-40x40@2x.png",
+      "filename": "icon-40@2x.png",
+      "sha256": "3bdb83943346669ea49bc47636fb78c4c4609cba170265fd95c8f7b4ad393106",
+      "width": 80,
+      "height": 80,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-40x40@3x.png",
+      "filename": "icon-40@3x.png",
+      "sha256": "d0348fc73bd3294dbc96de3b3c525adba2b04c99c50359ad4873ca6f2a710221",
+      "width": 120,
+      "height": 120,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-60x60@2x.png",
+      "filename": "icon-60@2x.png",
+      "sha256": "032152e58dba0fb964877a2eab1be68cb5b1b951ef4363493fea07abfc47be4e",
+      "width": 120,
+      "height": 120,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-60x60@3x.png",
+      "filename": "icon-60@3x.png",
+      "sha256": "dac9684860804c6461f2cffc043e26e8b08e01f31b95599fc55fbf28ee3d0981",
+      "width": 180,
+      "height": 180,
+      "colorType": 6
+    },
+    {
+      "source": "GPU Buddy Exports/GPU Buddy-iOS-Default-1024x1024@1x.png",
+      "filename": "icon-1024@1x.png",
+      "sha256": "ee516a5a97ee6e84de2bacf923bc293781d7e53a93e6558628fd857252a5cf49",
+      "width": 1024,
+      "height": 1024,
+      "colorType": 6
+    }
+  ],
+  "imagePixelsChanged": false,
+  "archiveInstructionsExecuted": false
+}
