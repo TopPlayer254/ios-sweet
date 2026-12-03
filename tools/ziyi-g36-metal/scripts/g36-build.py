@@ -46,7 +46,7 @@ if args.verify_package_only:
  write(E/'result.json',dict(result='G36_METAL_PACKAGE_INTEGRITY_PASS',actualIOSCompile=False,phoneOperated=False))
  raise SystemExit(0)
 assert sys.platform=='darwin','Actual userspace compilation requires macOS/Xcode'
-assert platform.machine()=='arm64','This CI profile builds on Apple Silicon'
+assert platform.machine() in ('arm64','x86_64'),'Requires a supported macOS build host; output remains arm64 iOS16'
 cache=ROOT/'.cache';cache.mkdir(exist_ok=False)
 sdk=read(['xcrun','--sdk','iphoneos','--show-sdk-path'])
 write(E/'toolchain.json',dict(xcode=read(['xcodebuild','-version']),sdk=sdk,
