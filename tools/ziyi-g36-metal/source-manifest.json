@@ -656,8 +656,8 @@
     },
     {
       "path": "scripts/g36-build.py",
-      "bytes": 11159,
-      "sha256": "bf6932cd2a0804f1da14050db95af733f7bdec40c22743e619a618d73bbb5ba9"
+      "bytes": 11198,
+      "sha256": "78e7c7e399655a702c5d15ea8cf470ff5bcd4b8235aebd7aa99dd2991cafa18f"
     },
     {
       "path": "scripts/gen-turnip-smoke-shaders.py",
