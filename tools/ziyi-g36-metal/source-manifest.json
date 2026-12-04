@@ -666,8 +666,8 @@
     },
     {
       "path": "scripts/g36-build.py",
-      "bytes": 11358,
-      "sha256": "dd1392267bb6a4db2dc1b45f06be780ccad83dca8532a29f785f7839fa70d18f"
+      "bytes": 11492,
+      "sha256": "456e5a84c27b4bade51ad3fd5e14960cfa944a2003ac72bab5ccc9444d6dcd95"
     },
     {
       "path": "scripts/gen-turnip-smoke-shaders.py",
@@ -683,6 +683,16 @@
       "path": "test_metal_policy.c",
       "bytes": 4067,
       "sha256": "04773467a5aca16dd851feabf2743e625040c8af0d56d1acc6750b528d746587"
+    },
+    {
+      "path": "drivers/AdrenoZiyi/NativeAdrenoTrace.h",
+      "bytes": 15014,
+      "sha256": "43f4fda5beebe3e794870109a1edcc90fd0504a4e87d8e4638d831adf18e9d84"
+    },
+    {
+      "path": "scripts/check-native-header-closure.py",
+      "bytes": 3944,
+      "sha256": "ca34635afdf77a36a5dd30acf79f9cacead5294265f1c47103ddfb914f909865"
     }
   ],
   "publicationMarkerCreated": false,
@@ -709,5 +719,12 @@
   },
   "publicationPath": "Own dladdr image basename; legacy exact name or NativeAdrenoMetal-g36-<lowercase hex8>.bundle only",
   "initialTurnipProfile": "sysmem,noubwc,nobin,nolrz; scoped initialization, previous environment restored",
-  "qualifiedHost": "C policy with ASAN/UBSAN, exact 30-patch inverse, actual CopiedBuffers unit tests; no native proof"
+  "qualifiedHost": "C policy with ASAN/UBSAN, exact 30-patch inverse, actual CopiedBuffers unit tests; no native proof",
+  "nativeHeaderClosure": {
+    "addedTraceSHA256": "43f4fda5beebe3e794870109a1edcc90fd0504a4e87d8e4638d831adf18e9d84",
+    "traceSource": "Artifacts/ziyi/ios-sweet/20261203-g36-backend-stage-v5/source/NativeAdrenoTrace.h",
+    "ABIByteUnchanged": true,
+    "requiredPreflight": "scripts/check-native-header-closure.py",
+    "generatedShaderHeader": "build/turnip-smoke/NativeTurnipShaders.h"
+  }
 }

@@ -24,12 +24,6 @@ jobs:
           if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
       - name: Build real Turnip translator bridge and iOS16 Metal plugin
         run: python3 tools/ziyi-g36-metal/scripts/g36-build.py --evidence "$GITHUB_WORKSPACE/g36-metal-evidence"
-      - name: Build GPU Buddy with an actual compiled Metal shader library
-        if: success()
-        run: |
-          if test -f tools/gpu-buddy/build-macos.py; then
-            python3 tools/gpu-buddy/build-macos.py --out "$GITHUB_WORKSPACE/g36-metal-evidence/gpu-buddy"
-          fi
       - name: Retain original diagnostics and actual userspace binaries
         if: always()
         uses: actions/upload-artifact@v4
@@ -41,4 +35,24 @@ jobs:
             tools/ziyi-g36-metal/.cache/mesa-tu-ios-configure.log
             tools/ziyi-g36-metal/build/mesa-tu-ios/meson-logs/
             tools/ziyi-g36-metal/build/adreno-metal-bridge/build-ios.log
+          include-hidden-files: true
+          if-no-files-found: error
+  buddy:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare actual iOS SDK and Metal compiler
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
+      - name: Build signed GPU Buddy app and compiled Metal library
+        run: python3 tools/gpu-buddy/build-macos.py --out "$GITHUB_WORKSPACE/gpu-buddy-evidence"
+      - name: Retain app binary shader library and original diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ziyi-g36-gpu-buddy
+          path: gpu-buddy-evidence/
           if-no-files-found: error

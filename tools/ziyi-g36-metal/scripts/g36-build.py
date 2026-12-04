@@ -126,6 +126,7 @@ dependency_metadata=json.loads(metadata_q.stdout)
 write(E/'cargo-dependencies.json',dict(lockSHA256=digest(lock),lockOrigin=lock_origin,
  packages=[{k:p.get(k)for k in ['name','version','source','license']}for p in dependency_metadata['packages']]))
 
+run('native-header-closure',[sys.executable,ROOT/'scripts/check-native-header-closure.py','--out',E/'native-header-closure'],env=env)
 run('turnip-ios',[sys.executable,ROOT/'scripts/build-turnip-darwin.py','--target','ios',
     '--abi-directory',ROOT/'drivers/AdrenoZiyi'],env=env)
 compiler=shutil.which('glslangValidator',path=env['PATH'])or shutil.which('glslang',path=env['PATH'])
