@@ -113,7 +113,9 @@ else:
  lock_origin='first resolution from pinned source manifests; exact output retained'
 assert lock.is_file()
 shutil.copyfile(lock,E/'Cargo.lock')
-run('cargo-fetch-locked',['cargo','+1.98.0','fetch','--locked','--manifest-path',cargo_manifest,'--target','aarch64-apple-ios'],env=env)
+# metadata is intentionally unfiltered so its dependency inventory covers the
+# complete retained lock. Fetch that same graph before entering offline mode.
+run('cargo-fetch-locked',['cargo','+1.98.0','fetch','--locked','--manifest-path',cargo_manifest],env=env)
 assert digest(lock)==digest(E/'Cargo.lock')
 metadata_cmd=['cargo','+1.98.0','metadata','--locked','--offline','--format-version','1','--manifest-path',str(cargo_manifest)]
 metadata_q=subprocess.run(metadata_cmd,cwd=ROOT,env=env,capture_output=True,text=True,timeout=300)

@@ -251,8 +251,8 @@
     },
     {
       "path": "drivers/AdrenoMetal/NativeBridgeMetalFrontend.mm",
-      "bytes": 126347,
-      "sha256": "0e38fe30749137e63255d679056550cd4cec0cd579f1802d72742ead99e3835b"
+      "bytes": 126293,
+      "sha256": "7af40f3bc27ee91adff18cb166cf992f5c5aee32b7825510c4a4aafc7e0a27ae"
     },
     {
       "path": "drivers/AdrenoMetal/NativeMetalBridgePhase.h",
@@ -666,8 +666,8 @@
     },
     {
       "path": "scripts/g36-build.py",
-      "bytes": 11233,
-      "sha256": "66a3492b0a6a9121e09abc4c753fd06ccf5bd53d624f8ecdc60d8271b78259c0"
+      "bytes": 11358,
+      "sha256": "dd1392267bb6a4db2dc1b45f06be780ccad83dca8532a29f785f7839fa70d18f"
     },
     {
       "path": "scripts/gen-turnip-smoke-shaders.py",

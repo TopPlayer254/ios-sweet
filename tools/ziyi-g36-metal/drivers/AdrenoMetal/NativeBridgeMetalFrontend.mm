@@ -1542,14 +1542,13 @@ static bool pipelineArchives(NSArray *list,std::vector<NmbBinaryArchive *> &arch
 // hardware's families (the bridge's TARGET_FAMILIES, journaled with their waived rows as F lines). No legacy feature set is claimed: the
 // base implementation reads Apple tables this device does not have.
 - (BOOL)supportsFeatureSet:(MTLFeatureSet)set {(void)set;return NO;}
-// The original discovery (_MTLAddDevice) runs these four on every device it registers. The target's own versions fill the base class's limits
+// The original iOS16 discovery runs these three on every device it registers. The target's own versions fill the base class's limits
 // and feature tables from a hardware profile (`featureProfile`, `indirectArgumentBufferCapabilities`, a table of Apple GPUs) that this device
 // has not got: running them would claim an Apple GPU's capabilities. They are empty here, so a limit or feature the runtime measured is answered
 // by this file's own answers (installAnswers) and any other stays the base class's neutral 0/NO. Nothing is claimed that nothing measured.
 - (void)initLimits {}
 - (void)initFeatureQueries {}
 - (void)initGPUFamilySupport {}
-- (void)initWorkarounds {}
 - (NSString *)productName {return gName;}
 - (NSString *)vendorName {char name[64]={};nmb_device_vendor_name(gDevice,name,sizeof name);return [NSString stringWithUTF8String:name];}
 - (MTLSize)maxThreadsPerThreadgroup {
@@ -1849,7 +1848,7 @@ extern "C" id native_bridge_metal_open(const char *loader,const char *cache,uint
  }
  Class parent=base;while(parent && parent!=[NSObject class])parent=class_getSuperclass(parent);
  if(!parent){NBLOG(@"native-metal: unexpected _MTLDevice ancestry");return nil;}
- for(const char *name:{"initLimits","initFeatureQueries","initGPUFamilySupport","initWorkarounds"}) {
+ for(const char *name:{"initLimits","initFeatureQueries","initGPUFamilySupport"}) {
   SEL selector=sel_registerName(name);Method original=class_getInstanceMethod(base,selector);
   Method replacement=class_getInstanceMethod([NBDeviceMethods class],selector);
   if(!original || !replacement || strcmp(method_getTypeEncoding(original),method_getTypeEncoding(replacement))) {
