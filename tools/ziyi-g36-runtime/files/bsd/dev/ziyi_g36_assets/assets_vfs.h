@@ -13,6 +13,8 @@ struct g36_asset_boot_request {
  int(*publish)(void*,const struct g36_asset_receipt*);
 };
 int ziyi_gpu_assets_register(const struct g36_asset_boot_request*);
+/* Original pre-init HFS root identity, including device vnode/rootdev match. */
+int ziyi_gpu_assets_current_root_valid(void);
 /* Call immediately BEFORE the original load_init_program(p), not after exec.
  * The original launchd path is left intact on success and on refusal. */
 int ziyi_gpu_assets_before_init(void);

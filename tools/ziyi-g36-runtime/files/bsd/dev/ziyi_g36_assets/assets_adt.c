@@ -83,11 +83,7 @@ static int board_approve(void*cookie,const struct g36_asset_delivery_policy*p){
  unsigned preuser=0,assets=0;
  if(!PE_parse_boot_argn("ziyi_gpu_preuser",&preuser,sizeof(preuser))||preuser!=2||
     !PE_parse_boot_argn("ziyi_assets",&assets,sizeof(assets))||assets!=1)return EPERM;
- vnode_t root=vfs_rootvnode();if(!root)return ENOENT;
- mount_t mount=vnode_mount(root);struct vfsstatfs*s=mount?vfs_statfs(mount):NULL;
- int valid=s&&!strcmp(s->f_fstypename,"hfs")&&!strcmp(s->f_mntonname,"/")&&
-  (!strcmp(s->f_mntfromname,"ufsroot0")||!strcmp(s->f_mntfromname,"/dev/ufsroot0"))&&!vfs_isrdonly(mount);
- vnode_put(root);if(!valid)return EROFS;
+ if(!ziyi_gpu_assets_current_root_valid())return EROFS;
  /* This fixed board policy authorizes exclusively new versioned paths.
   * The qualified image packer binds the rollback-contract SHA to independently
   * verified G21/G34 seals. It is not a backup of current userdata and cannot

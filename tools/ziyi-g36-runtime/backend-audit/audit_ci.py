@@ -1,4 +1,4 @@
-"""G36 v5 full-kernel audit. Source checks alone never produce FULL_KERNEL_PASS.
+"""G36 backend auditor generation 2; implicit real XNU C_RULE outputs supported.
 
 Run from the CI checkout with --xnu dxb/xnu --kernel <unstripped ARM64 kernel>
 --build-log <verbose full build log> --objects-root <BUILD/obj/DEVELOPMENT_ARM64_SWEET>
@@ -56,7 +56,7 @@ def source_checks(xnu, pin):
 def compile_commands(log, units):
     found = {unit: [] for unit in units}
     for line in log.splitlines():
-        if '-c ' not in line:
+        if '-c ' not in line or not any('/'+unit in line for unit in units):
             continue
         try:
             args = shlex.split(line)
@@ -70,7 +70,16 @@ def compile_commands(log, units):
         if len(sources) != 1 or Path(sources[0]).name not in found:
             continue
         unit = Path(sources[0]).name
-        require('-c' in args and '-o' in args, 'Incomplete compile command: ' + unit)
+        require('-c' in args, 'Incomplete compile command: ' + unit)
+        implicit = '-o' not in args
+        if implicit:
+            require(unit.endswith('.c') and not unit.endswith('.cpp') and
+                    Path(sources[0]).parent.as_posix().endswith('/iokit/Kernel'),
+                    'Only one real flat iokit C input may use the implicit C_RULE output: ' + unit)
+            output = Path(unit).with_suffix('.o').name
+        else:
+            require(args.count('-o') == 1 and args.index('-o')+1 < len(args), 'Invalid explicit output: ' + unit)
+            output = args[args.index('-o')+1]
         require(any(a.startswith('-DARM64_BOARD_CONFIG_SWEET') for a in args) and
                 any('arm64' in a for a in args), 'Not real SWEET ARM64 command: ' + unit)
         require(not any(x in a for a in args for x in ('__builtin_xnu_', 'host/include', 'G36_MEMORY_HOST_TEST')),
@@ -78,7 +87,7 @@ def compile_commands(log, units):
         profiling = [a for a in args if 'NATIVE_ADRENO_RING_DISABLE_PROFILING' in a]
         require(profiling == (['-DNATIVE_ADRENO_RING_DISABLE_PROFILING=1'] if unit == 'NativeAdrenoRing.cpp' else []),
                 'Profiling define must apply only to real ring object: ' + unit)
-        found[unit].append(dict(source=sources[0], object=args[args.index('-o')+1], command=args))
+        found[unit].append(dict(source=sources[0], object=output, implicitCOutput=implicit, command=args))
     for unit, rows in found.items():
         require(len(rows) == 1, 'Expected exactly one actual compile invocation for %s; got %d' % (unit, len(rows)))
     return {unit: rows[0] for unit, rows in found.items()}
@@ -95,6 +104,14 @@ def code(raw, parsed, name):
     data = raw[off:off+end-address]
     require(len(data) >= 4 and any(data), 'Empty linked code: ' + name)
     return address, data
+
+def resolve_object(root, invocation):
+    name = Path(invocation['object']).name
+    paths = list(root.rglob(name))
+    if invocation['implicitCOutput']:
+        paths = [p for p in paths if p.parent.name.lower() == 'iokit']
+    require(len(paths) == 1, 'Missing/ambiguous actual object ' + name)
+    return paths[0]
 
 def symbol(parsed, fragment):
     names = [name for name in parsed['symbols'] if fragment == name or
@@ -180,18 +197,17 @@ def main():
     objects = []
     for unit, invocation in commands.items():
         name = Path(invocation['object']).name
-        paths = list(a.objects_root.rglob(name))
-        require(len(paths) == 1, 'Missing/ambiguous actual object ' + name)
-        obj = paths[0].read_bytes()
+        path = resolve_object(a.objects_root, invocation)
+        obj = path.read_bytes()
         require(obj[:8] == bytes.fromhex('cffaedfe0c000001'), 'Not ARM64 Mach-O object: ' + name)
         op = macho.text_symbols(obj); witness = symbol(op, WITNESSES[unit]); code(obj, op, witness)
         if unit == 'NativeAdrenoRing.cpp':
             require(b'NativeAdrenoGpuProfile' not in obj, 'Ring object still references GPU profiling')
-        objects.append(dict(unit=unit, path=str(paths[0]), sha256=sha(obj), compile=invocation, witness=witness))
+        objects.append(dict(unit=unit, path=str(path), sha256=sha(obj), compile=invocation, witness=witness))
     raw = a.kernel.read_bytes(); parsed = macho.text_symbols(raw)
     linked, edges, sqe, incoming = linked_checks(raw, parsed)
     a.out.mkdir(parents=True, exist_ok=False)
-    result = dict(result='G36_V5_BACKEND_FULL_KERNEL_PASS', commit=os.environ.get('GITHUB_SHA'),
+    result = dict(result='G36_V5_BACKEND_FULL_KERNEL_PASS', auditorGeneration=2, commit=os.environ.get('GITHUB_SHA'),
                   pinsSHA256=sha((P/'pins.json').read_bytes()), kernelSHA256=sha(raw),
                   buildLogSHA256=sha(a.build_log.read_bytes()), files=rows, objects=objects,
                   linkedWitnesses=linked, actualCalls=edges, sqeSequenceOffsets=sqe, incomingCalls=incoming,

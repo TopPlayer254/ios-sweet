@@ -38,6 +38,22 @@ class AuditTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 a.compile_commands(log, units)
 
+    def test_implicit_c_output_exact_scope_and_object_uniqueness(self):
+        command='/x/clang -c -arch arm64 -DARM64_BOARD_CONFIG_SWEET /src/iokit/Kernel/ZiyiRuntimeCore.c'
+        invocation=a.compile_commands(command,['ZiyiRuntimeCore.c'])['ZiyiRuntimeCore.c']
+        self.assertEqual(invocation['object'],'ZiyiRuntimeCore.o');self.assertTrue(invocation['implicitCOutput'])
+        for invalid in [command.replace('/iokit/Kernel/','/bsd/dev/'),
+                        command+' /src/iokit/Kernel/AdrenoPM4.c',
+                        command.replace('ZiyiRuntimeCore.c','ZiyiRuntimeService.cpp')]:
+            with self.assertRaises(ValueError):a.compile_commands(invalid,['ZiyiRuntimeCore.c','ZiyiRuntimeService.cpp'])
+        with tempfile.TemporaryDirectory()as d:
+            root=Path(d);wrong=root/'bsd';wrong.mkdir();(wrong/'ZiyiRuntimeCore.o').write_bytes(b'wrong')
+            with self.assertRaises(ValueError):a.resolve_object(root,invocation)
+            right=root/'first/iokit';right.mkdir(parents=True);(right/'ZiyiRuntimeCore.o').write_bytes(b'actual')
+            self.assertEqual(a.resolve_object(root,invocation),right/'ZiyiRuntimeCore.o')
+            twin=root/'second/iokit';twin.mkdir(parents=True);(twin/'ZiyiRuntimeCore.o').write_bytes(b'twin')
+            with self.assertRaises(ValueError):a.resolve_object(root,invocation)
+
     def test_linked_code_edges_and_sqe_refusals(self):
         names = list(a.WITNESSES.values())
         names = [n if n.startswith('_') else '__ZN'+n+'Ev' for n in names]

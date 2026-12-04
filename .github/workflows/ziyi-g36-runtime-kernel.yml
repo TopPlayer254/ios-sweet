@@ -312,6 +312,20 @@ jobs:
           cp "$ZIYI_LEGACY_IIG_CACHE/manifest.json" u1-evidence/legacy-iig-manifest.json
           cp -R "$ZIYI_LEGACY_IIG_CACHE/calls" u1-evidence/legacy-iig-calls
 
+      - name: Retain all actual G36 runtime objects before checker execution
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          root=Path('dxb/build/xnu.obj');out=Path('u1-evidence/g36-objects/iokit');out.mkdir(parents=True,exist_ok=False)
+          pins=json.loads(Path('tools/ziyi-g36-runtime/backend-audit/pins.json').read_text());rows=[]
+          for unit in pins['translationUnits']:
+              name=Path(unit).stem+('.cpo'if unit.endswith('.cpp')else'.o')
+              paths=[p for p in root.rglob(name)if p.parent.name=='iokit'];assert len(paths)==1,(name,paths)
+              b=paths[0].read_bytes();(out/name).write_bytes(b);rows.append(dict(source=unit,object=name,sha256=hashlib.sha256(b).hexdigest()))
+          (out.parent/'manifest.json').write_text(json.dumps(rows,indent=2))
+          PY
+
       - name: Audit G35 preservation and exact G36 overlay
         run: python3 tools/ziyi-g36-runtime/audit_overlay.py
 

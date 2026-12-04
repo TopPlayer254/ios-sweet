@@ -369,7 +369,7 @@
 +int g36_assets_rollback(const void*,size_t,const uint8_t[32],const struct g36_asset_io*,struct g36_asset_receipt*);
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_adt.c
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,116 @@
 +/* SPDX-License-Identifier: MIT */
 +#include "assets_adt.h"
 +#include "sha256.h"
@@ -455,11 +455,7 @@
 + unsigned preuser=0,assets=0;
 + if(!PE_parse_boot_argn("ziyi_gpu_preuser",&preuser,sizeof(preuser))||preuser!=2||
 +    !PE_parse_boot_argn("ziyi_assets",&assets,sizeof(assets))||assets!=1)return EPERM;
-+ vnode_t root=vfs_rootvnode();if(!root)return ENOENT;
-+ mount_t mount=vnode_mount(root);struct vfsstatfs*s=mount?vfs_statfs(mount):NULL;
-+ int valid=s&&!strcmp(s->f_fstypename,"hfs")&&!strcmp(s->f_mntonname,"/")&&
-+  (!strcmp(s->f_mntfromname,"ufsroot0")||!strcmp(s->f_mntfromname,"/dev/ufsroot0"))&&!vfs_isrdonly(mount);
-+ vnode_put(root);if(!valid)return EROFS;
++ if(!ziyi_gpu_assets_current_root_valid())return EROFS;
 + /* This fixed board policy authorizes exclusively new versioned paths.
 +  * The qualified image packer binds the rollback-contract SHA to independently
 +  * verified G21/G34 seals. It is not a backup of current userdata and cannot
@@ -525,7 +521,7 @@
 +int ziyi_gpu_assets_board_before_init(void);
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_vfs.c
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,175 @@
 +/* SPDX-License-Identifier: MIT
 + * Journaled VFS only. No raw UFS/HFS write, flash, overwrite or configuration
 + * patch. Snapshot-invalid partial files remain retained for manual recovery. */
@@ -548,9 +544,25 @@
 +static unsigned av_registered,av_running;
 +static uint8_t av_read_buffer[16384];
 +struct av_context {vfs_context_t context;vnode_t root;mount_t mount;};
++extern char rootdevice[]; /* Defined by original bsd/kern/bsd_init.c. */
++static int av_mount_valid(mount_t root){
++ if(!root||rootdev==NODEV||strcmp(rootdevice,"ufsroot0")||
++    !(vfs_flags(root)&MNT_ROOTFS)||vfs_isrdonly(root))return 0;
++ struct vfsstatfs*s=vfs_statfs(root);
++ /* Original XNU vfs_mountroot allocates this literal before init exec.
++  * The BSD device name is independent; no mount(8) has changed it yet. */
++ if(!s||strcmp(s->f_fstypename,"hfs")||strcmp(s->f_mntonname,"/")||
++    strcmp(s->f_mntfromname,"root_device"))return 0;
++ vnode_t device=vfs_devvp(root);if(!device)return 0;
++ int valid=vnode_isblk(device)&&vnode_specrdev(device)==rootdev;
++ vnode_put(device);return valid;
++}
 +static int av_root(vnode_t vp,mount_t root){
-+ if(!vp||vnode_mount(vp)!=root)return 0;struct vfsstatfs*s=vfs_statfs(root);
-+ return s&&!strcmp(s->f_fstypename,"hfs")&&(!strcmp(s->f_mntfromname,"/dev/ufsroot0")||!strcmp(s->f_mntfromname,"ufsroot0"));
++ return vp&&vnode_mount(vp)==root&&av_mount_valid(root);
++}
++int ziyi_gpu_assets_current_root_valid(void){
++ vnode_t root=vfs_rootvnode();if(!root)return 0;
++ int valid=av_root(root,vnode_mount(root));vnode_put(root);return valid;
 +}
 +static int av_attrs(vnode_t vp,struct vnode_attr*a,vfs_context_t ctx){
 + VATTR_INIT(a);VATTR_WANTED(a,va_uid);VATTR_WANTED(a,va_gid);VATTR_WANTED(a,va_mode);
@@ -687,7 +699,7 @@
 +}
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_vfs.h
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,24 @@
 +/* SPDX-License-Identifier: MIT */
 +#pragma once
 +#include "assets.h"
@@ -703,6 +715,8 @@
 + int(*publish)(void*,const struct g36_asset_receipt*);
 +};
 +int ziyi_gpu_assets_register(const struct g36_asset_boot_request*);
++/* Original pre-init HFS root identity, including device vnode/rootdev match. */
++int ziyi_gpu_assets_current_root_valid(void);
 +/* Call immediately BEFORE the original load_init_program(p), not after exec.
 + * The original launchd path is left intact on success and on refusal. */
 +int ziyi_gpu_assets_before_init(void);

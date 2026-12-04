@@ -20,9 +20,25 @@ static struct g36_asset_receipt av_receipt;
 static unsigned av_registered,av_running;
 static uint8_t av_read_buffer[16384];
 struct av_context {vfs_context_t context;vnode_t root;mount_t mount;};
+extern char rootdevice[]; /* Defined by original bsd/kern/bsd_init.c. */
+static int av_mount_valid(mount_t root){
+ if(!root||rootdev==NODEV||strcmp(rootdevice,"ufsroot0")||
+    !(vfs_flags(root)&MNT_ROOTFS)||vfs_isrdonly(root))return 0;
+ struct vfsstatfs*s=vfs_statfs(root);
+ /* Original XNU vfs_mountroot allocates this literal before init exec.
+  * The BSD device name is independent; no mount(8) has changed it yet. */
+ if(!s||strcmp(s->f_fstypename,"hfs")||strcmp(s->f_mntonname,"/")||
+    strcmp(s->f_mntfromname,"root_device"))return 0;
+ vnode_t device=vfs_devvp(root);if(!device)return 0;
+ int valid=vnode_isblk(device)&&vnode_specrdev(device)==rootdev;
+ vnode_put(device);return valid;
+}
 static int av_root(vnode_t vp,mount_t root){
- if(!vp||vnode_mount(vp)!=root)return 0;struct vfsstatfs*s=vfs_statfs(root);
- return s&&!strcmp(s->f_fstypename,"hfs")&&(!strcmp(s->f_mntfromname,"/dev/ufsroot0")||!strcmp(s->f_mntfromname,"ufsroot0"));
+ return vp&&vnode_mount(vp)==root&&av_mount_valid(root);
+}
+int ziyi_gpu_assets_current_root_valid(void){
+ vnode_t root=vfs_rootvnode();if(!root)return 0;
+ int valid=av_root(root,vnode_mount(root));vnode_put(root);return valid;
 }
 static int av_attrs(vnode_t vp,struct vnode_attr*a,vfs_context_t ctx){
  VATTR_INIT(a);VATTR_WANTED(a,va_uid);VATTR_WANTED(a,va_gid);VATTR_WANTED(a,va_mode);
