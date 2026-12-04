@@ -1,0 +1,375 @@
+name: ziyi-g36-runtime-kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos_version:
+        description: macOS release whose xnu to build (13.5 = xnu-8796, iOS 16 era)
+        default: "13.5"
+      kernel_config:
+        description: RELEASE / DEVELOPMENT / DEBUG
+        default: DEVELOPMENT
+      machine_config:
+        description: xnu MACHINE_CONFIG
+        default: SWEET
+      upload_buildtree:
+        description: Upload optional large source build tree for local compiles
+        type: boolean
+        default: false
+      keep_going:
+        description: make -k (collect all compile errors in one run)
+        default: "true"
+  push:
+    branches: [codex/ziyi-gpu-runtime-g36]
+    paths: [tools/ziyi-g36-runtime/**, .github/workflows/ziyi-g36-runtime-kernel.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ziyi-g36-runtime-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DXB_REPO: https://github.com/blacktop/darwin-xnu-build
+  DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+  MACOS_VERSION: ${{ inputs.macos_version || '13.5' }}
+  KERNEL_CONFIG: ${{ inputs.kernel_config || 'DEVELOPMENT' }}
+  MACHINE_CONFIG: ${{ inputs.machine_config || 'SWEET' }}
+
+jobs:
+  build:
+    # Reuse byte-identical generated RPC bindings from successful U4; verify
+    # all 1164 captured source/header inputs. Never use the newer IIG ABI.
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: U1 core sanitizer tests
+        run: |
+          mkdir -p u1-evidence
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u1.c -o u1-evidence/test-u1
+          ./u1-evidence/test-u1 | tee u1-evidence/core-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u3.c -o u1-evidence/test-u3
+          ./u1-evidence/test-u3 | tee u1-evidence/u3-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u4_transport.c -o u1-evidence/test-u4-transport
+          ./u1-evidence/test-u4-transport | tee u1-evidence/u4-transport-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u4.c -o u1-evidence/test-u4
+          ./u1-evidence/test-u4 | tee u1-evidence/u4-hash-tests.txt
+
+      - name: U6 measured firmware profile and wake policy
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u6.c -o u1-evidence/test-u6
+          ./u1-evidence/test-u6 | tee u1-evidence/u6-tests.txt
+
+      - name: U7 prefix write authorization negative controls
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u7_write_policy.c -o u1-evidence/test-u7-write-policy
+          ./u1-evidence/test-u7-write-policy | tee u1-evidence/u7-write-policy-tests.txt
+
+      - name: U8 read batch bounds and opcode isolation
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u8_read_policy.c -o u1-evidence/test-u8-read-policy
+          ./u1-evidence/test-u8-read-policy | tee u1-evidence/u8-read-policy-tests.txt
+
+      - name: U9 installed-volume identity and sync bounds
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u9_install_policy.c -o u1-evidence/test-u9-install-policy
+          ./u1-evidence/test-u9-install-policy | tee u1-evidence/u9-install-policy-tests.txt
+
+      - name: U11 bounded bottom console renderer
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u11_strip.c -o u1-evidence/test-u11-strip
+          ./u1-evidence/test-u11-strip | tee u1-evidence/u11-strip-tests.txt
+
+      - name: U12 scanout and input policy sanitizers
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u12.c -o u1-evidence/test-u12
+          ./u1-evidence/test-u12 | tee u1-evidence/u12-tests.txt
+
+      - name: U13 actual SPI0 board and FIFO sequence sanitizers
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u13_board.c -o u1-evidence/test-u13-board
+          ./u1-evidence/test-u13-board | tee u1-evidence/u13-board-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u13_spi.c -o u1-evidence/test-u13-spi
+          ./u1-evidence/test-u13-spi | tee u1-evidence/u13-spi-tests.txt
+
+      - name: U14 scanout timing and GPI ownership sanitizers
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u14_inherited.c -o u1-evidence/test-u14-inherited
+          ./u1-evidence/test-u14-inherited | tee u1-evidence/u14-inherited-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u14_render.c -o u1-evidence/test-u14-render
+          ./u1-evidence/test-u14-render | tee u1-evidence/u14-render-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u14_board.c -o u1-evidence/test-u14-board
+          ./u1-evidence/test-u14-board | tee u1-evidence/u14-board-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u14_timing.c -o u1-evidence/test-u14-timing
+          ./u1-evidence/test-u14-timing | tee u1-evidence/u14-timing-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u14_gpi.c -o u1-evidence/test-u14-gpi
+          ./u1-evidence/test-u14-gpi | tee u1-evidence/u14-gpi-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u14_spi.c -o u1-evidence/test-u14-spi
+          ./u1-evidence/test-u14-spi | tee u1-evidence/u14-spi-tests.txt
+
+      - name: U15 exact SPI functions and read-only fault snapshots
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u15_spi.c -o u1-evidence/test-u15-spi
+          ./u1-evidence/test-u15-spi | tee u1-evidence/u15-spi-tests.txt
+
+      - name: U16 exact SPI functions and read-only fault snapshots
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u16_spi.c -o u1-evidence/test-u16-spi
+          ./u1-evidence/test-u16-spi | tee u1-evidence/u16-spi-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u16_board.c -o u1-evidence/test-u16-board
+          ./u1-evidence/test-u16-board | tee u1-evidence/u16-board-tests.txt
+
+      - name: U18 exact GPIO SPI transport and restoration
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u18_gpio_spi.c -o u1-evidence/test-u18-gpio-spi
+          ./u1-evidence/test-u18-gpio-spi | tee u1-evidence/u18-gpio-spi-tests.txt
+
+      - name: U21 fixed RPMh touch power and GPIO restore
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u21_power.c -o u1-evidence/test-u21-power
+          ./u1-evidence/test-u21-power | tee u1-evidence/u21-power-tests.txt
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u21_gpio_spi.c -o u1-evidence/test-u21-gpio-spi
+          ./u1-evidence/test-u21-gpio-spi | tee u1-evidence/u21-gpio-spi-tests.txt
+
+      - name: U22 fresh native RPMh completion without IRQ
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u22_power.c -o u1-evidence/test-u22-power
+          ./u1-evidence/test-u22-power | tee u1-evidence/u22-power-tests.txt
+
+      - name: U23 measured native touch coordinates and transactional reports
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u23_native_touch.c -o u1-evidence/test-u23-native-touch
+          ./u1-evidence/test-u23-native-touch | tee u1-evidence/u23-native-touch-tests.txt
+
+      - name: U25 fixed CPU identity and shared-memory corruption controls
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-ufs/test_u25_smp.c -o u1-evidence/test-u25-smp
+          ./u1-evidence/test-u25-smp | tee u1-evidence/u25-smp-tests.txt
+
+      - name: Combined hardware public synthetic sanitizers
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          ASAN_OPTIONS: abort_on_error=1
+        run: python3 tools/ziyi-hw/run_host_tests.py --out u1-evidence/hw-public-host
+
+      - name: G8 exact-source public firmware transaction tests
+        run: python3 tools/ziyi-g8/run_host_tests.py --out u1-evidence/g8-public-host
+
+      - name: Create-only network store synthetic fault tests
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Itools/ziyi-wifi/full-kernel/files/bsd/dev tools/ziyi-wifi/persist-tests/test_network.c -o u1-evidence/test-network-format
+          ./u1-evidence/test-network-format > u1-evidence/network-format.log
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Itools/ziyi-wifi/full-kernel/files/bsd/dev -Itools/ziyi-wifi/persist-tests tools/ziyi-wifi/persist-tests/test_store.c -o u1-evidence/test-network-store
+          ./u1-evidence/test-network-store > u1-evidence/network-store.log
+
+      - name: UFS and Wi-Fi exact disjoint SMMU lease
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -DZWS_HOST -Itools/ziyi-wifi/native-kernel -Itools/ziyi-ufs tools/ziyi-wifi/native-kernel/smmu.c tools/ziyi-wifi/native-kernel/test_coexist.c -o u1-evidence/test-wifi-ufs-coexist
+          ./u1-evidence/test-wifi-ufs-coexist | tee u1-evidence/wifi-ufs-coexist-tests.txt
+
+      - name: Exact atomic SCM convention and PAS transport
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Itools/ziyi-wifi/native-kernel tools/ziyi-wifi/native-kernel/scm.c tools/ziyi-wifi/native-kernel/smp.c tools/ziyi-wifi/native-kernel/test_transport.c -o u1-evidence/test-wifi-pas
+          u1-evidence/test-wifi-pas > u1-evidence/test-wifi-pas.log
+
+      - name: Ziyi WLFW host capability GPIO_INFO wire contract
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Itools/ziyi-wifi/native-kernel tools/ziyi-wifi/native-kernel/test_hostcap.c -o u1-evidence/test-wifi-hostcap
+          u1-evidence/test-wifi-hostcap > u1-evidence/test-wifi-hostcap.log
+
+      - name: Fetch build script
+        run: |
+          git init -q dxb
+          git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
+          git -C dxb checkout -q FETCH_HEAD
+          # 12.5-14.3 use the top-level patches dir; ours go next to blacktop's
+          cp xnu/patches/*.patch xnu/patches/*.sh dxb/patches/
+          # libfirehose_kernel is built arm64e-only; the SWEET kernel is plain arm64
+          sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
+          grep -c 'VALID_ARCHS="x86_64 arm64e arm64"' dxb/build.sh
+          ls dxb/patches
+
+      - name: Deps
+        run: |
+          brew install jq gum bash cmake ninja
+          # build.sh only checks that xcodes exists (Xcode is preinstalled); no bottle on macOS 14
+          printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
+          sudo chmod +x /usr/local/bin/xcodes
+          sw_vers
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | head -1)
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          xcrun --find iig
+
+      - name: Prepare pinned legacy IIG bindings
+        run: |
+          python3 tools/legacy-iig.py --prepare-pinned tools/legacy-iig-cache "$RUNNER_TEMP/legacy-iig"
+          chmod +x tools/legacy-iig.py
+          echo "ZIYI_LEGACY_IIG_CACHE=$RUNNER_TEMP/legacy-iig" >> "$GITHUB_ENV"
+          echo "ZIYI_LEGACY_IIG_BUILD=$GITHUB_WORKSPACE/dxb/build" >> "$GITHUB_ENV"
+          echo "IIG=$(command -v python3) $GITHUB_WORKSPACE/tools/legacy-iig.py" >> "$GITHUB_ENV"
+
+      - name: Open BSS policy sanitizer tests
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-wifi/test_open_join.c -o u1-evidence/test-open-join
+          u1-evidence/test-open-join > u1-evidence/test-open-join.log
+      - name: LLVM inspection tools for fresh station build
+        run: |
+          brew list --versions llvm || brew install llvm
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+      - name: Compile pinned ath11k with explicit open station support
+        run: |
+          python3 tools/ziyi-wifi/prepare.py --stage "$RUNNER_TEMP/ziyi-wifi"
+          export PATH="$RUNNER_TEMP/ziyi-wifi/host-tools:$PATH"
+          export ZIYI_LD="$(xcrun --find ld)"
+          bash "$RUNNER_TEMP/ziyi-wifi/tools/mk-ath11k.sh" 2>&1 | tee u1-evidence/ath11k-build.log
+          python3 tools/ziyi-wifi/audit_object.py "$RUNNER_TEMP/ziyi-wifi"
+          mkdir wifi-driver-input
+          cp "$RUNNER_TEMP/ziyi-wifi/xnu-deps/build/ath11k/out/ath11k.o" wifi-driver-input/
+          cp "$RUNNER_TEMP/ziyi-wifi/xnu-deps/build/ath11k/out/ziyi-build-audit.json" wifi-driver-input/
+          cp "$RUNNER_TEMP/ziyi-wifi/open-join-adaptation.json" u1-evidence/
+      - name: Stage exact native Wi-Fi source delta
+        run: python3 tools/ziyi-wifi/stage_full_kernel.py --driver wifi-driver-input
+
+      - name: Exact UI frame and AKS poll sanitizer tests
+        run: python3 tools/ziyi-ui/run_host_tests.py --out u1-evidence/ui-public-host
+
+      - name: Bounded HFI exact source host tests
+        run: python3 tools/ziyi-g19/run_host_tests.py --out u1-evidence/g19-host
+
+      - name: G20 CPU-only pmap refusal tests
+        run: python3 tools/ziyi-g20/run_host_tests.py --out u1-evidence/g20-host
+
+      - name: G21 actual PTE masks and predecessor refusal
+        run: python3 tools/ziyi-g21/run_host_tests.py --out u1-evidence/g21-host
+
+      - name: G22 pre-user native ACK replay
+        run: python3 tools/ziyi-g22/run_host_tests.py --out u1-evidence/g22-host
+
+      - name: G23 own-resource HFI batch and native adapter controls
+        run: python3 tools/ziyi-g23/run_host_tests.py --out u1-evidence/g23-host
+
+      - name: G24 bounded core and actual adapter CPU controls
+        run: python3 tools/ziyi-g24/run_host_tests.py --out u1-evidence/g24-host
+
+      - name: G25 old refusal preserved counter and real printer controls
+        run: python3 tools/ziyi-g25/run_delta_tests.py --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g25-host
+
+      - name: G26 actual HWCG order and changing current-view controls
+        run: python3 tools/ziyi-g26/run_clock_tests.py --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g26-host
+
+      - name: G27 GX-only HWCG-off exact readback and ROQ controls
+        run: python3 tools/ziyi-g27/run_gx_off_tests.py --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g27-host
+
+      - name: G28 already-off clock no-op and strict SP readback controls
+        run: python3 tools/ziyi-g28/run_already_off_tests.py --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g28-host
+
+      - name: G29 complete CP config cohort and strict command release controls
+        run: python3 tools/ziyi-g29/run_cp_cohort_tests.py --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g29-host
+
+      - name: G30 native CPU witness and identical complete CP packet controls
+        run: python3 tools/ziyi-g30/run_witness_tests.py --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g30-host
+
+      - name: G31 CPU observer three instruction windows and unchanged packet
+        run: python3 tools/ziyi-g31/run_observer_tests.py --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --control u1-evidence/g30-host/new-record.bin --out u1-evidence/g31-host
+
+      - name: G32 independent optical serializer and framebuffer bounds
+        run: python3 tools/ziyi-g32/run_optical_tests.py --cc cc --fixture u1-evidence/g31-host/record.bin.gsr --out u1-evidence/g32-host
+
+      - name: G33 LPAC native adapter and diagnostic publication batch
+        run: python3 tools/ziyi-g33/run_all_tests.py --cc cc --repo . --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --gsr u1-evidence/g31-host/record.bin.gsr --out u1-evidence/g33-host
+
+      - name: G34 actual triangle adapter and final receipts
+        run: python3 tools/ziyi-g34/run_host_tests.py --cc cc --repo . --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g34-host
+
+      - name: G35 actual texture blend depth adapter and receipts
+        run: python3 tools/ziyi-g35/run_host_tests.py --cc cc --repo . --fixture u1-evidence/g24-host/synthetic-not-signed-capsule.bin --out u1-evidence/g35-host
+
+      - name: G36 retained runtime actual core sanitizer and auditor regressions
+        run: |
+          python3 tools/ziyi-g36-runtime/backend-tests/run_host.py --cc cc --out u1-evidence/g36-runtime-host
+          python3 tools/ziyi-g36-runtime/backend-audit/test_audit.py
+          python3 tools/ziyi-g36-runtime/stage.py
+
+      - name: Build
+        working-directory: dxb
+        env:
+          # keep going after errors so one run reports every compile failure
+          MAKEFLAGS: ${{ inputs.keep_going == 'false' && '' || '-k' }}
+        run: |
+          set -o pipefail
+          bash build.sh 2>&1 | tee ../u1-evidence/g36-full-build.log
+
+      - name: Audit every legacy IIG invocation
+        run: |
+          python3 tools/legacy-iig.py --audit "$ZIYI_LEGACY_IIG_CACHE" | tee u1-evidence/legacy-iig-audit.txt
+          cp "$ZIYI_LEGACY_IIG_CACHE/manifest.json" u1-evidence/legacy-iig-manifest.json
+          cp -R "$ZIYI_LEGACY_IIG_CACHE/calls" u1-evidence/legacy-iig-calls
+
+      - name: Audit G35 preservation and exact G36 overlay
+        run: python3 tools/ziyi-g36-runtime/audit_overlay.py
+
+      - name: Audit actual G36 objects linked runtime and SQE sequence
+        run: |
+          python3 tools/ziyi-g36-runtime/backend-audit/audit_ci.py --xnu dxb/xnu --kernel dxb/fakeroot/System/Library/Kernels/kernel.development.sweet --build-log u1-evidence/g36-full-build.log --objects-root dxb/build/xnu.obj --out u1-evidence/g36-backend
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ziyi-u1-evidence
+          path: u1-evidence/
+
+      - name: Package build tree for local compiles
+        if: ${{ always() && inputs.upload_buildtree == true }}
+        run: |
+          # Generated headers, config option headers, mig output and the patched
+          # source: enough to re-run any single compile command from the log locally.
+          SDK=$(xcrun --sdk macosx --show-sdk-path)
+          mkdir -p sdk-kernel-platform
+          cp -R "$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform" sdk-kernel-platform/ || true
+          tar czf buildtree.tgz \
+            --exclude='*.o' --exclude='*.cpo' --exclude='*.a' --exclude='*.dSYM' --exclude='*.unstripped' \
+            --exclude='kernel.development.*' --exclude='.git' \
+            -C dxb build/xnu.obj fakeroot/usr/local/include xnu \
+            -C .. sdk-kernel-platform
+          ls -la buildtree.tgz
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.upload_buildtree == true }}
+        with:
+          name: xnu-buildtree
+          path: buildtree.tgz
+          retention-days: 7
+
+      - name: Inspect closed KDK support libs
+        if: always()
+        run: |
+          mkdir -p out/kdk-libs
+          for lib in /Library/Developer/KDKs/*/System/Library/KernelSupport/lib*.a; do
+            b=$(basename "$lib" .a)
+            ar t "$lib" > "out/kdk-libs/$b.members.txt" 2>&1 || true
+            nm -m "$lib" > "out/kdk-libs/$b.nm.txt" 2>&1 || true
+            lipo -info "$lib" >> out/kdk-libs/arch.txt 2>&1 || true
+          done
+          ls -la out/kdk-libs
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp -R dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
+          ls -la out
+          (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-kernel
+          path: out/
+          if-no-files-found: warn

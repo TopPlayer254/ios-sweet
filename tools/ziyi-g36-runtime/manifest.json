@@ -1,0 +1,654 @@
+{
+  "result": "G36_EXACT_G35_OVERLAY_PREPARED",
+  "sourceParent": "b0560723755c7375bb590ffc8a94cf25e1d551c9",
+  "files": [
+    {
+      "path": "iokit/Kernel/AdrenoPM4.c",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "c4b0227859a1e771c5f349524b718b08444f518ef960bfa4b50f6fd4ab30ad2f",
+      "bytes": 2939
+    },
+    {
+      "path": "iokit/Kernel/AdrenoPM4.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "86f4e84eece0f2e67f786d03cea8b82c696377fc5af9f890dd164bbfe24abd29",
+      "bytes": 1630
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxGmu.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "00f582b7b01770ab8d23bf1288a25bf166f15c29e13ff9a0d17de466bea0c351",
+      "bytes": 3309
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxHwInit.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "cf9a8688928318c6b376ce76990cfc137ebd9a8450db4e673fb83eaaf4e000c7",
+      "bytes": 697
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxPower.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "263f87103068a340b7fadf38b8c70b920173e9481c0b349a8f968f0c11635b70",
+      "bytes": 4415
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxService.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "76fd652e44874ecbd8ff8e8ff5feaa197ba987f968d45b933aff196761870458",
+      "bytes": 2598
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxSmmu.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "d75891f886262c4b973e668e31659a2bb18180fc566db39ddc19d577f612be4c",
+      "bytes": 2024
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxZap.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "86316bfd118452adcd9976b09fd445d372902581770412aeade4c0c9b4b79e96",
+      "bytes": 982
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA740HwInit.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "008e9a923e78798ef54d3c4c37f44bbadd35911515d8832fe04793e51f31588c",
+      "bytes": 6682
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoABI.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "0521fb171b26fd66faa89360ce37e304bdfa7c541163b4fe95107430df098d70",
+      "bytes": 17316
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoBoard.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "648fefb774118d174bf5ef42ab89579edaf781c4f4f08bce393ee7100e54e19b",
+      "bytes": 1502
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoClient.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "ac6a35c5b2e3080655cdf41870f0d0551d0961b773192f7adf2effe283f5e7aa",
+      "bytes": 2506
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoCpInit.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "cef0308818a910ae1bc08d4ed86e4b01adbbea73f6b56252fd9d28fede4926e6",
+      "bytes": 1944
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoCpu.cpp",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "0caf8cb69ba705de9c91e8fb5556d91cb5da66217cfe6f25efd427cfcc1e2892",
+      "bytes": 2521
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoDisplay.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "5722f5642ff8fc7ab40342a28bd8c7b78ace218b0656f3afebc105f4552e5097",
+      "bytes": 5606
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoFirmware.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "78d42a674a06aed96a5b206b927964772222eda33f93ae6d6509b6a5e9aba75b",
+      "bytes": 961
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGeneration.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "bca5ec1153b8defa85d6cd74cb57c62b3e88bef7f353e6cd52cea184ac18fef1",
+      "bytes": 488
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuConfig.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "e07d205c1fa429c1e1d4966e50a7de9bfe7d591027c54d15e11562421a421a1c",
+      "bytes": 866
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuContext.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "69a6527dae20e0bd00ed835de13ad962a61e14290968790146368e980904d9f6",
+      "bytes": 4590
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuMemory.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "06e5320eb85de04b2017fcad611fcb518e9cebcf44a10ca0e2cc60d7443e4a56",
+      "bytes": 3661
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuPlatform.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "5634adbedceac94f0bb75b2207caeff256115b5d9dcebf38fd88efba4d979d1d",
+      "bytes": 1426
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuService.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "69eb1d457b8bb4798cbc739b13ae86e2eb500e89ed13720deb8ed0728d55e04d",
+      "bytes": 1165
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGpu.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "340259bbb2261da3cf4c0c0c0c8b96278de4980ab997286e7acd35a0f92d5dcf",
+      "bytes": 3337
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGpuContext.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "0c6a5a4ac8e04df8b4e8402f0db46e2130d5d4d1160bdc57208a7612d282f9db",
+      "bytes": 3837
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGpuProfile.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "5eb3fc6017ef4b8ab46372d70ee96abe3748ecb893988b40f4c5546a94f9b0bd",
+      "bytes": 3333
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoIntegration.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "f2f845186046c8ab3a0187b409e1f67cea425214ba823cc1b86a067afc732506",
+      "bytes": 886
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoIrq.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "6f50851f657ad8726e9789260c633c6a6654b769fff8fd8a4263086a5865f44c",
+      "bytes": 2729
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoKernelTime.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "116282b37048c7f1549144765287fe4c06b5d394b1e27010cb5c834c7bb216b8",
+      "bytes": 465
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoMemory.cpp",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "2f7f78c66026be0dd7dc2d90741dea996c511e8b064551cbcdceeee18f136d44",
+      "bytes": 34099
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoMemory.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "23ffdf16bea742e693fe6964fd425f7dfc7706a6eab3d98008cee9db370a8155",
+      "bytes": 11244
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoPwrup.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "708830fae4f6a5cea765992d44135126d7a034a239adece94f094d862819e889",
+      "bytes": 1864
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoPwrupRegs.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "8067d9625e922173912eea09e6a504d9c1b31234d4656f8dd4148855882918e1",
+      "bytes": 745
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoRing.cpp",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "05c1ecd8f0a41721dade807ac935a9a487120310ba288667e58bc8e6b362f4cb",
+      "bytes": 28890
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoRing.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "07c105de87eab1f18ebf4ad27cb85d5aa2b96ec4f691fa31489a042339dc00d4",
+      "bytes": 10358
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoRingAdopt.inc",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "dfa15cc57aad2bb34e93538e50506c77d2fd1eec4f5de058ffed378aab98c103",
+      "bytes": 8207
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoScheduler.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "e514be845b1f4d2529b5ac22130abdcc16491667d7946202f5bf832d2ddcfb5e",
+      "bytes": 6141
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSha256.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "4c4f1a23f146c1370615ee52912b9bb0c2a3b919ccf14e07314460ffcdb34a74",
+      "bytes": 531
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSmmuContext.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "5e509b502e3eb1ba2f46d5cf56fb60d3c35cac42f4819f3a8208027503646eda",
+      "bytes": 4174
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSmmuMemory.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "20377de999f61609beca93fad3a3f9d2b2678e1cf1c554c8b9e3d0279e6d9a96",
+      "bytes": 1465
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSmmuService.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "6e5a666a4c6b28c9dc3ae6c59ce4c55ccb1ef63ac49901cf56759f0dd5a905df",
+      "bytes": 1090
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoStatus.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "7305cce3eefbf63176fd08f3d6eb92aa4b874fffb37bda94666fea53d62a2a34",
+      "bytes": 1146
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSubmit.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "cd26618dafefc434b7cacca958a0e1a8ff9bb6065b1d419eedd91e9458b80fa0",
+      "bytes": 6504
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoTimer.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "41fd744b29cb12a107d86b6e74a0abe33fa877326e2471e2d534241b016341eb",
+      "bytes": 1908
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoTrace.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "43f4fda5beebe3e794870109a1edcc90fd0504a4e87d8e4638d831adf18e9d84",
+      "bytes": 15014
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoUserClient.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "2ead76e222c9058cd59e2381e927a5a462a7f8bf29603b01c63a07d44ede9e97",
+      "bytes": 8486
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoVm.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "12fab2c194a9cb3ec48077826f10a9a660f411f6066e1a8e684e7f1000ef8390",
+      "bytes": 12589
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoVmAlias.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "d49aa83803a6e98ade57b629bfaae2fd06ffb27a0f59077075d272fa11308d77",
+      "bytes": 2919
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeBoot.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "c7726e23b5edb57ba64714dbe8d2f869382567b68e95b1ddc467c1f3b4674497",
+      "bytes": 4207
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeCore.c",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "6fe3c5eed54de9920b1587dbdbdd55242320deee3ae501cf417451a368f240ad",
+      "bytes": 20053
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeCore.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "e298d41c2a336dfbb499c181a1ad0fabf13fbb8f139bcd740fe12256f0bf4186",
+      "bytes": 3549
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeFacts.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "029d6713ca06515b5f66af3a2f3eb38d73f3f439120273195ffe5d196553fe37",
+      "bytes": 618
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "2eb0d07e0cfcbcd7ab9a428119dd5437b4a0d077f4afcc822cb8e95e789e129e",
+      "bytes": 8693
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "0399f542bb2296319cf2e34a0cf934690896e74aa4c77358a9ed477d5244390a",
+      "bytes": 18388
+    },
+    {
+      "path": "iokit/Kernel/cpu_page_policy.c",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "1265f65f92690a68368fa309fd43da5c34e03ae107defd3b32d0d19199bee83e",
+      "bytes": 1417
+    },
+    {
+      "path": "iokit/Kernel/cpu_page_policy.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "6e47dc70dee50d3cfe5f14a65b9dd1e6f964244f168dce31d94fb64c7e91e105",
+      "bytes": 633
+    },
+    {
+      "path": "iokit/Kernel/g36_memory_granule.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "13283f6dc1d5410accc272ec2ba936a46251f6e8014bff2baef581dbe64910f4",
+      "bytes": 1411
+    },
+    {
+      "path": "bsd/dev/ziyi_g24_native.inc",
+      "new": false,
+      "beforeSHA256": "b4622ee8111332f2bc2296322aef96bb71926fc59b710834090e78249e65e068",
+      "afterSHA256": "9bdb6c264b9a8b39c090fa4b192be12119d653f5299ef70c6d4d1d1e889206a8",
+      "bytes": 427398
+    },
+    {
+      "path": "bsd/dev/ziyi_gpu_probe.c",
+      "new": false,
+      "beforeSHA256": "0cb47a155b5f4c4613719949c9b84c1e54020a169093accbf7dbdcaeace0cab1",
+      "afterSHA256": "f5947fe8a7fe2504efb59bc955a86faa7b89bedf9808c450a6b2167191cd8650",
+      "bytes": 31527
+    },
+    {
+      "path": "iokit/Kernel/IOUserClient.cpp",
+      "new": false,
+      "beforeSHA256": "591ac95eb77467fe285c0ee33aa26e340279c65f43945345479a739a348025ae",
+      "afterSHA256": "50769b79594a357157a3adcd53ee8ddd108c3e7295af3c3889023d4a0767eba8",
+      "bytes": 174273
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets.c",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "9c3e15609707a783e1e537cf8048e1a22417e4e01ead7eef9ded5a3cffdfcd4d",
+      "bytes": 9550
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "7adc987b500772132c866e1205e32c97e211cb775c370ffeb37073a19d897ab6",
+      "bytes": 2632
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets_vfs.c",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "0e3316dc36cc33e1e6159109b2ffcd721c3a99e732b46a0dabd3f06aa1b2460e",
+      "bytes": 11177
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets_vfs.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "0e659091e9f262a9f95f97fc059bcf3165cc377c0604e8d54b33ea54c5c61bfa",
+      "bytes": 1262
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets_adt.c",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "bc16667b3536eeb43a48bada405ad7594932646d815e4ce1a6a843bb370c9f0e",
+      "bytes": 8421
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets_adt.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "02b018cecf6823229a8960e2056807f0287215211ee4811a7ee6a307f291fa9e",
+      "bytes": 1809
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/sha256.c",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "6bf008c5c4de2f3e6b0c0ff05b575f235c92c0c802bf7a4f91a935613ef0a147",
+      "bytes": 2713
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/sha256.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "2b3f0e754f9da77f767d75f5aff9c5f32820e947666c0f33a4ba9fc32e369bb9",
+      "bytes": 374
+    },
+    {
+      "path": "bsd/kern/bsd_init.c",
+      "new": false,
+      "beforeSHA256": "b59e08c09bed6030f8d9468ae777c09a7532162a3b5c0fb9ac77848833c83bd3",
+      "afterSHA256": "908d9a73c9d8a40248d0c1207f8b24452af8412542e9e66011bb5b7c309cc980",
+      "bytes": 44432
+    },
+    {
+      "path": "bsd/conf/files.arm64",
+      "new": false,
+      "beforeSHA256": "b9d9e3866aae9ecd173c5d1300a51ab3d3d4bb10b36215423f182f2350106624",
+      "afterSHA256": "0fdffd9d99328ab04ac979798969b5c92b3e23a8687cc7a5ff96c1386ec978e4",
+      "bytes": 2129
+    },
+    {
+      "path": "iokit/conf/files.arm64",
+      "new": false,
+      "beforeSHA256": "28da1bbbdd47351c8d20f749d87d9c6499714908bab99efded7f9c8c9b4ba50b",
+      "afterSHA256": "511aa359e2e918c66bbb549a441e367a935250f6fb6811297f2625a4f726faf2",
+      "bytes": 1726
+    },
+    {
+      "path": "iokit/conf/Makefile.template",
+      "new": false,
+      "beforeSHA256": "6cde570b2214efaaa37e9b758072f63f04ac42bce6bdf008c914e4d126d3a833",
+      "afterSHA256": "77b86d6f34857ca2d6206a1850dcff6be27bc9bebbb897181d79217b9a55d8e3",
+      "bytes": 10415
+    },
+    {
+      "path": "bsd/conf/Makefile.template",
+      "new": false,
+      "beforeSHA256": "b4f636210e6cdd0f6eda8de368a5ab64de52a6eb6d9fc329a562c907cf4543f2",
+      "afterSHA256": "e813ff892b3c000dde52b50181931c2ab5d72321839babcda6cd33d82db9c4a1",
+      "bytes": 28580
+    }
+  ],
+  "baselineSourcePins": {
+    "bsd/dev/sweet_ufs.c": "935e1cff1fb9243f81b7410d714b3dbef4088f95f3c198f5428d22bf832f4b31",
+    "bsd/kern/bsd_init.c": "b59e08c09bed6030f8d9468ae777c09a7532162a3b5c0fb9ac77848833c83bd3",
+    "bsd/dev/ziyi_u1_core.h": "9ca5fdafa00a9098c735d8f202923dec63a8e9bdb6394e1ebe871cd70bf61249",
+    "bsd/dev/ziyi_u1_sha.inc": "4dccadc752745d402b7c224a26b0bf06259a27de32c7a595eac7d3d9037a6578",
+    "bsd/dev/ziyi_u3_policy.h": "a7daf32a955d15aa73e3fc6c554a53113f1d2eb94b857a529b40a6c2c847e3a2",
+    "bsd/dev/ziyi_u4_verify.h": "c2459d914cadd904c2689cd68c456a5dd2e4c80c0ab784c7ce547b6f957acdda",
+    "bsd/dev/ziyi_u7_write_policy.h": "b23b230cc0e0970d4a1234ddb497dad30dad9f8cdcf9e23491bc6f16967541b6",
+    "bsd/dev/ziyi_u8_read_policy.h": "3f62afad694204ad7a46765307f220714c4357ef2acb791ac675737cb5702433",
+    "bsd/dev/ziyi_u9_install_policy.h": "56c672deb114e19d3d717e9544ee8aa9b33b44685f7af68ab62d80b36d72f6e7",
+    "osfmk/vm/vm_compressor_backing_store.h": "178045aadc611da88269c38ad8005ae4da0cd6d76a66187161dadba78b64eed6",
+    "osfmk/vm/vm_compressor_backing_store.c": "a076603709ed535c52a219c5c20191493b764462cdfb8a1521f07ec2570f4254",
+    "pexpert/arm/pe_serial.c": "f18e9151852f64a12876ecf82f3a22b08d5e3175169b627d3db53c740b5af382",
+    "osfmk/console/serial_console.c": "9cb9cb5c047610a9ef74d36e38a18c959fbf3ed0a3889d387790598396e5ad69",
+    "iokit/Kernel/arm/SweetFramebuffer.cpp": "66176b469e1eacfd0a386db7c087b4615880eac4cd2242c325948adcf079a8c2",
+    "pexpert/pexpert/arm64/ziyi_log_strip.h": "3c01d4f58d3fea57028c227f8f38d53281df5b3717596ac7e8dbed4c2a05a900",
+    "pexpert/pexpert/arm64/Makefile": "b51604f32447cd0110467e052fd0bfb9ff18022fb379f023ccd363378d705b02",
+    "pexpert/pexpert/arm64/ziyi_u12_ui.h": "6c09e2a7591b9e779bc0098718f4bcbb30399fa223312f286cdf36fbaf443e2b",
+    "iokit/Kernel/arm/hid/SweetHID.cpp": "aea7839978f70c90c556dd76396ab40cb38df4d60416ea7f5e18c98603f29a5d",
+    "bsd/dev/sweet_keys.c": "da53f66759cfb4339561a2d2c1f382a705081c40305a492c64f91c2c2cf5e9a7",
+    "bsd/dev/sweet_touch.c": "f54f3630b6788f169e1832105ecc2ecc9ad971412653716510011e55e4e6e8aa",
+    "bsd/dev/ziyi_u12_input.h": "e4385efcf3334e5c58d6574094a4d8ad9abe1f5701ff958919646b1dc8bc49a0",
+    "bsd/dev/ziyi_u13_board.h": "f38666c6ba379a36469874878bd823ccd8884eed3c54d51fae507934451d42b7",
+    "bsd/dev/ziyi_u14_gpi.h": "81540a839510c3248a54ba79fcb53a4a656d79e4ef4122eb9007e12bf729daba",
+    "pexpert/pexpert/arm64/ziyi_u14_timing.h": "306f8ac14434c466699b91da8672de0b65de1e84119bdd1e18ae78f6040a05f8",
+    "bsd/dev/ziyi_u18_gpio_spi.h": "46d63579f801c9fe116e59b7a2ed09d0af99d8731dfb72690a218786b6c6df16",
+    "bsd/dev/ziyi_u21_power.h": "e75a3983417501a6ce0740f6a3378ab138c1dc7fcd4e997b2a31369cb22e267b",
+    "bsd/dev/ziyi_u23_native_touch.h": "71bbf21457fb72558483cd4bcee1396a26abcf81e5c3c4ad8c918ff18ded4e86",
+    "pexpert/pexpert/arm64/SWEET.h": "773536ed23a78d82f97f5bb06a3411b49c2905f87608963666ab1ae26f8e2d4d",
+    "iokit/Kernel/arm/SweetCPU.cpp": "0aed0c5cd7a25fdd4a908f5be9334e7e7f30458fc79e595a91680fb6def82902",
+    "osfmk/arm64/sleh.c": "cdf673656f8bf52f51754a3cd21ba5331a5f93778087453050c812fde29ffce5",
+    "pexpert/pexpert/arm64/ziyi_u25_smp_policy.h": "44aa3363f663530e7c00e530b9140b1c3efbfafa71798b546ef8ad80bebbf483",
+    "bsd/dev/ziyi_g7_engine.c": "7a265c1b69623b125c8ddfb3081ec9f3b2d6c80a20477f2f135ea0dce966f423",
+    "bsd/dev/ziyi_g7_engine.h": "3d10d45345d140114c35a05dbff5d96c7942dfacb80505631c6c8983527ad8b7",
+    "bsd/dev/ziyi_g7_controls.h": "f4ffcb649ca1b45e2dbaff83e998fe4cc225a340a9b5f90d5122b947909c0c41",
+    "bsd/dev/ziyi_g7_policy.c": "7cd77ca63248b86b378d38e982ac20f5231a5cd59ef36951393ba46e0fe5d71b",
+    "bsd/dev/ziyi_g7_policy.h": "ca8edb0849ae89b104a0cda01bec1919b67c314135a4236398c29d19bb2a059d",
+    "bsd/dev/ziyi_g7_sha256.c": "217d6db603812503adcd4d035f300b303d3edc2a6ac5c24b67ce82cb5631fb19",
+    "bsd/dev/ziyi_g7_sha256.h": "61229c05b410801a4a189f82cc3debdbd2c30901154830b7b16ad0881a66ed10",
+    "bsd/dev/ziyi_g7_clock.c": "7025e7abe40ef82a7abff249b0503e737a330993b0610e782416b56a97ec6155",
+    "bsd/dev/ziyi_g7_clock.h": "2106c17c49b1223cd9e3f892369fbd9953e3f56c26970047ea3a6763a5b78300",
+    "bsd/dev/ziyi_g7_clock_profile.h": "bc1ae8a9cdc0763bb5e72cfb37e22874b93c40dff81eb4587f90e782cce0963b",
+    "bsd/dev/ziyi_g7_clock_baseline.h": "9e40fd0092630f2f70cb4d6f290b85a76b88e60a2cc49f7afc74bf68c7350bc4",
+    "bsd/dev/ziyi_g7_clock_crc.c": "85a8e5bb23e93e923ce5c6fe8968f0f77f3795d4615dc15ca491c717dc62d976",
+    "bsd/dev/ziyi_gpu_probe.c": "0cb47a155b5f4c4613719949c9b84c1e54020a169093accbf7dbdcaeace0cab1",
+    "bsd/dev/ziyi_gpu_probe.h": "3dfb2f3a60fe3deece120005af81c256bd0d35c4ea815e2034f498c1b6723112",
+    "bsd/dev/ziyi_gpu_probe_contract.c": "8b969b4b15a5523b356e311089dbfacf2856bb1d229ead6483996b9082644fe9",
+    "bsd/dev/ziyi_gpu_probe_contract.h": "5f77d20ed9ea10dc0c131a1dd264d22f23256c95d68158705730b54ca4c30484",
+    "bsd/dev/ziyi_gpu_probe_config.h": "77753cc60e73edeee37648e26da99cd38c1a6186620d446294b94048056747f7",
+    "bsd/dev/ziyi_wifi_probe.c": "8a57f61e65484d68e8450c0cbf7e20ca9206de09bf15ae1a27c75ab8d2e9c44c",
+    "bsd/dev/ziyi_wifi_core.h": "e58f8177e956d0da88d0897dd3d893c38962fcaeaddcb74c0af287af37bb64b4",
+    "bsd/dev/ziyi_wifi_contract.h": "94be1137ce5419221362728bf7e1bd9fe7d83e282bfff186c577ac24bbf32898",
+    "bsd/dev/ziyi_wifi_sha.inc": "fc9879a0fe9d0951883a19c2321cdd619182c7dfb1b4b272bc9d805e10a7f9be",
+    "bsd/dev/ziyi_wifi_read_gate.inc": "5f3dcbacb5320efce3214551f3a9444f0e0c99a8170896491753c5d99ffaa6ee",
+    "bsd/dev/ziyi_wifi_smem.inc": "b3d68c6bd0dd6712144d4792104b5f1ce84af53908ac424a6c9dfcfffc38cde9",
+    "bsd/dev/ziyi_wifi_gate.inc": "752c32f483bb321bacb04641dbc9a7a050c1626515ce34027c058eca765d845b",
+    "bsd/dev/ziyi_wifi_survey.inc": "942f77221c12e8d6a386ddc4d4dcc5ec76a29a5027b2dead5e88a648e8facdf0",
+    "bsd/conf/files.arm64": "b9d9e3866aae9ecd173c5d1300a51ab3d3d4bb10b36215423f182f2350106624",
+    "bsd/dev/ziyi_adt_binding.h": "a6f887960dcc0355e5f05285bf6d7fd40e465d637aa80f43dfd90feaeb4281c5",
+    "bsd/dev/ziyi_gpu_adt_properties.inc": "1c63460ac04b5e3237ac12b1f5ddd22f98fee8d591fad20a446c6ff50a0309c7",
+    "bsd/dev/ziyi_wifi_adt_properties.inc": "d7b88df1a0f8de8d56b7f05e998eb755ec653efea4470530d918b0a0cb467635",
+    "pexpert/gen/device_tree.c": "d0bd1085f269fd5e6661836c59e7eb87fd2463deb5bb0ab400590c03ac7a0ca1",
+    "pexpert/pexpert/device_tree.h": "a558ceea1bfff5b5d381550db38cba482a6fe67096e2cab89073ab3c9ecb8ccf",
+    "bsd/dev/ziyi_g8_slot.h": "be917071b7a965aa3b04ce1cd9fd8ef6dc18cc2156066b3952817ef9e673d2c7",
+    "bsd/dev/ziyi_g8_slot.c": "21e9f53106ffae3e419cea84940a2ff5d4de9df5eea7a5f9e719b20c74459f13",
+    "bsd/dev/ziyi_g8_fwinit.h": "25256975d9f2805c4d1662a00cda73e695dd4b6856c0f51d569eac298592a263",
+    "bsd/dev/ziyi_g8_engine.c": "6c740caa3780fcd45dea28fea38d4a695084065b441195c04e05c39b071ca256",
+    "bsd/dev/ziyi_g8_registers.c": "121d9a6aa1ccf855ec5a6fddc2dc14bb385c578164b7725446afbfdcec8c7cc2",
+    "bsd/dev/ziyi_g8_memory.h": "8b8c0af36109ef1eac8756c418a71cccf41e1bf4fb4d8432718376741ea3204b",
+    "bsd/dev/ziyi_g8_memory.c": "93a92f44184d82629cb32df58e862de2d682a001616587ba4e37d53425edd78b",
+    "bsd/dev/ziyi_g8_translation.h": "2f275bb880408ff8f6cd6c743272762c3179a93fbe4c293315aaf93477b38d22",
+    "bsd/dev/ziyi_g8_translation.c": "4df12d61ba78c15a218f1f6ac54993916bab5760397e44a0a20ce335151b179b",
+    "bsd/dev/ziyi_g8_drain.h": "5429f576b779283bd4b3e2e2d6b4b1a00a536070b88a06314c2032378cce041e",
+    "bsd/dev/ziyi_g8_drain.c": "f776abc8b3980445d56d7b32ff0de0ede7667be7626d6bf402619040277a7a9d",
+    "bsd/dev/ziyi_g8_contract.h": "69f643a36f0e2bed3896f29e679d7f551a05fda354cd6bcd655cb284557b41ee",
+    "bsd/dev/ziyi_g8_contract.c": "a4759c9506f2b320484418767953573d313151fd2dd608ae2b39e02a78127083",
+    "bsd/dev/ziyi_g19_native.inc": "58b2bffdd72ff0225b1586b38218ba450de7b245d173dbf81d91ade0de7fca32",
+    "bsd/dev/ziyi_g19_owned_pages.c": "0243c7118fd4c3323b3d7f423acf2676e67a8659257be3fd526e2227fd185bba",
+    "bsd/dev/ziyi_g19_owned_pages.h": "06b51b169a3e81ce500ceb5acd0b9957ef124696d78a684c2083ccd5219987bb",
+    "bsd/dev/ziyi_g19_xnu_owned_pages.c": "81e7e1510b50b4466eec64e618546d2f750af95295b13dfc1e137efb3e063d21",
+    "bsd/dev/ziyi_g19_xnu_owned_pages.h": "e1caf836a979c394fe02749dde01890417b14f653bb611e1698c139d4adcfb65",
+    "bsd/dev/ziyi_hfi_page_observation.c": "0d87c26327e3ad989a1764a872aa3d6dcbd381a6a2ccf8edbb4ab141362d97fa",
+    "bsd/dev/ziyi_hfi_page_observation.h": "a2a6d6316dbaf481d1288da0b4cefdbfdf5e97ea7a7a91677c3764e8d8ef95fc",
+    "bsd/dev/ziyi_hfi_kernel_page_observer.c": "a91a2f60623249329715f376f28c93ec0581d7dbbae35f81343ce151dd6d93bf",
+    "bsd/dev/ziyi_hfi_diagnostic.c": "81539b76d4abb3980bca852c57e0df6f5bbf7158e3eee06fabe83d25874ee869",
+    "bsd/dev/ziyi_hfi_diagnostic.h": "ac1f3e721b4f3f631446c396d404c91cc94425c5a6887e746e59e3adefd3d07c",
+    "bsd/dev/ziyi_hfi_record.c": "13d71fc0751035fe9c2968a2cf508054ec2447c96148aa43d2a61202d8b227ce",
+    "bsd/dev/ziyi_hfi_live.c": "68949914235aca15a960d8ac13d3563d50acf675d54cf89aeb1542f4359e8ca1",
+    "bsd/dev/ziyi_hfi_live.h": "307c256652414cf8072ad87b67ea8ce46b29c95246857e2129b3ed749935c0cd",
+    "bsd/dev/ziyi_hfi_version.c": "76f80fdcc128c1e0c1cb04338c3e6062d5b30d8605d2da476fa6cd6f674d27fb",
+    "bsd/dev/ziyi_hfi_version.h": "1b2d439ef0b236982c983fa7656f9e7339d4f363abaec833e2758abeb5bc998c",
+    "osfmk/arm64/arm_vm_init.c": "d41a92d097caeef0a8e7d7dc5ee57c47de171e0f4ed34f6b31c28f7e204015d2",
+    "osfmk/arm/pmap/pmap.c": "68dcea220099b9bbd576f8756912a1247401fd844dd3f735a5275690410138dc",
+    "bsd/dev/ziyi_g20_trace.h": "a3624c3639296d41e76668bd40ce613415b4491e353bf6c16473f7265e64f728",
+    "bsd/dev/ziyi_g20_trace.c": "2cc1510ff85a60beb19cf9300c3942421a644ae58f6913585cdff47e8fea0a2e",
+    "bsd/dev/ziyi_g23_resources.h": "2b94e06e8f945945b130f5c3b74581e6ce45c8e678762ac8410a6babdc6b66ac",
+    "bsd/dev/ziyi_g23_resources.c": "a5cb86defdfaffe07e1a145dedc802e973840c490b23ae74d184cebc28eb4429",
+    "bsd/dev/ziyi_g23_startup.h": "c4989f8e859cbefcb71fd0a7dd944b63170f81c93a404fb992082762f30e1d38",
+    "bsd/dev/ziyi_g23_startup.c": "8d34306d80cefd529214d18a20675491fa0beceffa7a66e550c799b9d0d9b813",
+    "bsd/dev/ziyi_g23_expected.h": "8c250592291896412e15d3769315c0cf97cd74070a285c624f6fc11aaa4ce6c0",
+    "bsd/dev/ziyi_g23_native.inc": "dc01b12e72545fcea573b071023d8ea1fcb1321298dfc293fcb551a1be9681c0",
+    "bsd/dev/ziyi_g24_engine.c": "70779c2d638a38dad70ee781684b36ef3c82a69d888a7e824b7d56e530267ee1",
+    "bsd/dev/ziyi_g24_engine.h": "4dc3eab93c7f496340547bda6a3a3ca73eb037695a3089a7694b495536cdaddb",
+    "bsd/dev/ziyi_g24_firmware.c": "1b3af4728fbec5d3ff91f46a70cc4c61a6333ca0e1f8cdb13966e8c93bceb0c3",
+    "bsd/dev/ziyi_g24_firmware.h": "04e5654210d4d227bf98773920ebabd35be220527e48806afbc4201c0c2e2a97",
+    "bsd/dev/ziyi_g24_memory.c": "1416db6518a1ab582471e7c967060b41c12a2249e662348cd7e68df40a4fca03",
+    "bsd/dev/ziyi_g24_memory.h": "e2195df9974975533c7a56e3194bd979ce185b893fe8cb75503c459e62342edb",
+    "bsd/dev/ziyi_g24_native.inc": "b4622ee8111332f2bc2296322aef96bb71926fc59b710834090e78249e65e068",
+    "bsd/dev/ziyi_g24_pas.c": "d3f9665d2f7508cb421e9eac8bc8b1333f2acbcf117095714c1eaf4cc7e54638",
+    "bsd/dev/ziyi_g24_pas.h": "5217a60fe43c4038b92883bdffbb9bd4237a22faf214ed6d4dd47c68e7b3d4a5",
+    "bsd/dev/ziyi_g24_pins.inc": "240dfbec22588133fbddd10d2597080fdcd800b4ed7ded2bd04ebb18722e06b5",
+    "bsd/dev/ziyi_g24_pixel.c": "cd23eadab377bbcd55167a163ae34a63aa8cc24d2fd0e82150208e9db339755e",
+    "bsd/dev/ziyi_g24_pixel.h": "554dda254b0a4edf640babea439d77b1f820fe8c95a135c1e1f54b6525ac16e2",
+    "bsd/dev/ziyi_g24_profile.inc": "25ceecfce22392fd65e8aed040b6ce92fadffaee1d39c84feb1d2cc069d136ea",
+    "bsd/dev/ziyi_g24_record.c": "ab3c671481e06256becc4d73430542088f448dfae2075302a61d699b388ec91f",
+    "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
+  },
+  "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
+  "patchSHA256": "2bdc114aa271f4d683b5f85d4676f9068ea1d06cfc15df5a213f2e8f2dc8f2a7",
+  "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
+  "deliveryManifestSHA256": "e75f2aa8bae0df8afba6475432d6596bce9354ff275815645284fcf98f53a248",
+  "cTranslationUnits": [
+    "ZiyiRuntimeCore.c",
+    "cpu_page_policy.c",
+    "AdrenoPM4.c"
+  ],
+  "cppTranslationUnits": [
+    "NativeAdrenoMemory.cpp",
+    "NativeAdrenoCpu.cpp",
+    "NativeAdrenoRing.cpp",
+    "ZiyiRuntimeXnu.cpp",
+    "ZiyiRuntimeService.cpp"
+  ],
+  "deliveryTranslationUnits": [
+    "bsd/dev/ziyi_g36_assets/assets.c",
+    "bsd/dev/ziyi_g36_assets/assets_vfs.c",
+    "bsd/dev/ziyi_g36_assets/assets_adt.c",
+    "bsd/dev/ziyi_g36_assets/sha256.c"
+  ],
+  "bootHook": "#if SWEET\n\t/* G36 create-only asset delivery precedes the original PID1 exec. */\n\textern int ziyi_gpu_assets_board_before_init(void);\n\t(void)ziyi_gpu_assets_board_before_init();\n#endif\n\n",
+  "inverseByteExact": true,
+  "twoRestoresVerified": true,
+  "phoneOperated": false,
+  "nativeRuntimeProven": false
+}

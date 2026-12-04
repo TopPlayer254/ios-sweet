@@ -1,0 +1,176 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Source-defined discovery ancestry for the real Ziyi NativeAdreno ABI.
+ * No Apple private vtable/class size declaration is imported or guessed.
+ */
+#include "ZiyiRuntimeBoot.h"
+#include "NativeAdrenoABI.h"
+#include <IOKit/IOService.h>
+#include <IOKit/IOUserClient.h>
+#include <IOKit/IOBufferMemoryDescriptor.h>
+#include <IOKit/IOPlatformExpert.h>
+#include <IOKit/IOLib.h>
+#include <libkern/c++/OSSymbol.h>
+#include <mach/kmod.h>
+#include <string.h>
+extern "C" void proc_selfname(char *,int);
+extern "C" int proc_selfpid(void);
+extern "C" kmod_info_t g_kernel_kmod_info;
+extern "C" void ziyi_runtime_service_static_init(void)
+ __asm__("__GLOBAL__sub_I_ZiyiRuntimeService.cpp");
+
+class IOAccelerator : public IOService {
+ OSDeclareDefaultStructors(IOAccelerator)
+};
+class IOAcceleratorES : public IOAccelerator {
+ OSDeclareDefaultStructors(IOAcceleratorES)
+};
+class AGXDeviceUserClient : public IOUserClient {
+ OSDeclareDefaultStructors(AGXDeviceUserClient)
+ bool closing_=false;
+ unsigned clientIndex_=2;
+ int ownerPid_=0;
+public:
+ void setClient(unsigned index,int pid){clientIndex_=index;ownerPid_=pid;}
+ bool admitted() const;
+ IOReturn clientClose() APPLE_KEXT_OVERRIDE;
+ IOReturn clientMemoryForType(UInt32,IOOptionBits *,IOMemoryDescriptor **) APPLE_KEXT_OVERRIDE;
+ IOReturn externalMethod(uint32_t,IOExternalMethodArguments *,IOExternalMethodDispatch *,OSObject *,void *) APPLE_KEXT_OVERRIDE;
+};
+class AGXAccelerator : public IOAcceleratorES {
+ OSDeclareDefaultStructors(AGXAccelerator)
+public:
+ IOReturn newUserClient(task_t,void *,UInt32,OSDictionary *,IOUserClient **) APPLE_KEXT_OVERRIDE;
+};
+OSDefineMetaClassAndStructors(IOAccelerator,IOService)
+OSDefineMetaClassAndStructors(IOAcceleratorES,IOAccelerator)
+OSDefineMetaClassAndStructors(AGXDeviceUserClient,IOUserClient)
+OSDefineMetaClassAndStructors(AGXAccelerator,IOAcceleratorES)
+
+namespace {
+AGXAccelerator *published;
+bool classInitializationAttempted;
+int processPids[2];
+const OSMetaClass *findClass(const char *name){
+ const OSSymbol*s=OSSymbol::withCString(name);if(!s)return nullptr;
+ const OSMetaClass*m=OSMetaClass::getMetaClassWithName(s);s->release();return m;
+}
+bool initializeClasses(){
+ const char*names[]={"IOAccelerator","IOAcceleratorES","AGXDeviceUserClient","AGXAccelerator"};
+ const OSMetaClass*expected[]={IOAccelerator::metaClass,IOAcceleratorES::metaClass,AGXDeviceUserClient::metaClass,AGXAccelerator::metaClass};
+ unsigned present=0,owned=0;
+ for(unsigned i=0;i<4;i++){const OSMetaClass*m=findClass(names[i]);if(m)++present;if(m==expected[i])++owned;}
+ if(present)return present==4&&owned==4;
+ if(classInitializationAttempted)return false;classInitializationAttempted=true;
+ void*handle=OSMetaClass::preModLoad(g_kernel_kmod_info.name);if(!handle)return false;
+ ziyi_runtime_service_static_init();
+ if(OSMetaClass::postModLoad(handle)!=kOSReturnSuccess)return false;
+ for(unsigned i=0;i<4;i++)if(findClass(names[i])!=expected[i])return false;
+ return true;
+}
+int admittedProcess(){
+ char name[32]={};proc_selfname(name,sizeof(name));
+ if(strcmp(name,"backboardd")==0)return 0;
+ if(strcmp(name,"GPUBuddy")==0)return 1;
+ return -1;
+}
+bool admitCurrentProcess(){
+ int index=admittedProcess(),pid=proc_selfpid();if(index<0||pid<=0)return false;
+ int expected=0;
+ if(__atomic_compare_exchange_n(&processPids[index],&expected,pid,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return true;
+ return expected==pid;
+}
+bool validBundle(const char*name){
+ const char prefix[]="NativeAdrenoMetal-g36-";
+ if(!name||strncmp(name,prefix,sizeof(prefix)-1))return false;
+ for(unsigned i=0;i<8;i++){
+  char c=name[sizeof(prefix)-1+i];if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')))return false;
+ }
+ return name[sizeof(prefix)-1+8]==0;
+}
+}
+bool AGXDeviceUserClient::admitted() const{
+ int index=admittedProcess();
+ return !__atomic_load_n(&closing_,__ATOMIC_ACQUIRE)&&index>=0&&clientIndex_==static_cast<unsigned>(index)&&ownerPid_==proc_selfpid()&&
+  __atomic_load_n(&processPids[index],__ATOMIC_ACQUIRE)==ownerPid_;
+}
+
+IOReturn AGXAccelerator::newUserClient(task_t task,void*securityID,UInt32 type,
+ OSDictionary*properties,IOUserClient**handler){
+ if(handler)*handler=nullptr;
+ if(!handler||!task||type!=0x4147)return kIOReturnUnsupported;
+ if(!ziyi_gpu_runtime_ready()||!admitCurrentProcess())return kIOReturnNotPrivileged;
+ AGXDeviceUserClient*client=new AGXDeviceUserClient;if(!client)return kIOReturnNoMemory;
+ if(!client->initWithTask(task,securityID,type,properties)){
+  client->release();return kIOReturnBadArgument;
+ }
+ if(!client->attach(this)){client->release();return kIOReturnNoResources;}
+ if(!client->start(this)){client->detach(this);client->release();return kIOReturnNotReady;}
+ client->setClient(static_cast<unsigned>(admittedProcess()),proc_selfpid());
+ *handler=client;return kIOReturnSuccess;
+}
+IOReturn AGXDeviceUserClient::clientClose(){
+ __atomic_store_n(&closing_,true,__ATOMIC_RELEASE);
+ /* The queue and every BO remain kernel-owned across an uncertain/crashed
+  * client. Do not turn disappearance of a CPU connection into DMA completion.
+  * Normal KMD teardown unmaps CPU views and frees its BOs before closing. */
+ terminate();return kIOReturnSuccess;
+}
+IOReturn AGXDeviceUserClient::clientMemoryForType(UInt32 type,IOOptionBits*options,IOMemoryDescriptor**memory){
+ if(memory)*memory=nullptr;
+ if(!memory||!options)return kIOReturnBadArgument;
+ if(!admitted()||!ziyi_gpu_runtime_ready())return kIOReturnNotReady;
+ size_t bytes=0;
+ auto*descriptor=static_cast<IOBufferMemoryDescriptor*>(ziyi_gpu_runtime_memory_for_type_for_client(clientIndex_,type,&bytes));
+ if(!descriptor||!bytes||(bytes&16383)){
+  if(descriptor)descriptor->release();return kIOReturnNotReady;
+ }
+ *memory=descriptor; /* runtime returns one retained descriptor reference. */
+ *options=kIOMapAnywhere|kIOMapWriteCombineCache;
+ return kIOReturnSuccess;
+}
+IOReturn AGXDeviceUserClient::externalMethod(uint32_t selector,IOExternalMethodArguments*args,
+ IOExternalMethodDispatch*,OSObject*,void*){
+ if(!admitted()||!args)return kIOReturnNotReady;
+ if(args->scalarInputCount||args->scalarOutputCount||args->structureInputDescriptor||args->structureOutputDescriptor||
+    args->structureInputSize>262144||args->structureOutputSize>262144)return kIOReturnBadArgument;
+ size_t outputBytes=args->structureOutputSize;
+ const int result=ziyi_gpu_runtime_method_for_client(clientIndex_,selector,args->structureInput,args->structureInputSize,args->structureOutput,&outputBytes);
+ args->structureOutputSize=static_cast<uint32_t>(outputBytes);
+ return static_cast<IOReturn>(result);
+}
+
+extern "C" int ziyi_gpu_runtime_allow_service_open(void*object,uint32_t type){
+ return published&&object==published&&type==0x4147&&ziyi_gpu_runtime_ready()&&admitCurrentProcess();
+}
+extern "C" int ziyi_gpu_runtime_allow_client_open(void*object,uint32_t type){
+ if(!published||!object||type!=0x4147||!ziyi_gpu_runtime_ready())return 0;
+ auto*client=OSDynamicCast(AGXDeviceUserClient,static_cast<IOUserClient*>(object));
+ return client&&client->getProvider()==published&&client->admitted();
+}
+extern "C" int ziyi_gpu_runtime_publish(void){return 0;} /* Unversioned publication stays closed. */
+extern "C" int ziyi_gpu_runtime_publish_with_bundle(const char*basename){
+ if(published||!ziyi_gpu_runtime_ready()||!validBundle(basename))return 0;
+ NativeAdrenoAbiDeviceInfo facts{};size_t bytes=sizeof(facts);
+ if(ziyi_gpu_runtime_method(NativeAdrenoMethodGetDeviceInfo,nullptr,0,&facts,&bytes)!=kIOReturnSuccess||bytes!=sizeof(facts)||
+    facts.chip_id!=0x06060201||facts.flags!=NativeAdrenoDeviceClientIova)return 0;
+ if(!initializeClasses())return 0;
+ IOService*provider=IOService::getPlatform();if(!provider)return 0;
+ AGXAccelerator*service=new AGXAccelerator;
+ if(!service||!service->init()){if(service)service->release();return 0;}
+ service->setName("AGXAccelerator");
+ if(!service->setProperty("MetalPluginName",basename)||
+    !service->setProperty("MetalPluginClassName","NativeAdrenoMetalDevice")||
+    !service->setProperty("NativeSandboxGrantProcess","backboardd,GPUBuddy")||
+    !service->setProperty("NativeSandboxGrantConnectType",0x4147,32)||
+    !service->setProperty("ChipId",facts.chip_id,32)||
+    !service->setProperty("ZiyiCPUPageBytes",16384,32)||
+    !service->setProperty("ZiyiGPUPageBytes",4096,32)||
+    !service->setProperty("ZiyiNativeAdrenoABI",1,32)){
+  service->release();return 0;
+ }
+ if(!service->attach(provider)){service->release();return 0;}
+ if(!service->start(provider)){service->detach(provider);service->release();return 0;}
+ published=service;service->registerService();
+ IOLog("ZIYI G36 real NativeAdreno runtime service published; Metal proof pending GPUBuddy\n");
+ return 1;
+}

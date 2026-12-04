@@ -1,0 +1,69 @@
+bsd/dev/arm64/conf.c		standard
+bsd/dev/arm/cons.c		standard
+bsd/dev/arm/km.c		standard
+bsd/dev/arm/kern_machdep.c	standard
+bsd/dev/arm/stubs.c		standard
+bsd/dev/arm/systemcalls.c       standard
+bsd/dev/arm64/sysctl.c          standard
+bsd/dev/arm/unix_signal.c	standard
+
+bsd/dev/arm64/cpu_in_cksum.s	standard
+bsd/dev/arm64/cpu_copy_in_cksum.s optional skywalk
+bsd/dev/arm64/cpu_memcmp_mask.s optional skywalk
+
+#if defined(KERNEL_INTEGRITY_CTRR)
+bsd/tests/ctrr_test_sysctl.c		optional config_xnupost
+#endif /* defined(KERNEL_INTEGRITY_CTRR) */
+
+bsd/dev/arm64/dtrace_isa.c	optional config_dtrace
+bsd/dev/arm64/dtrace_subr_arm.c	optional config_dtrace
+bsd/dev/arm64/fbt_arm.c		optional config_dtrace
+bsd/dev/arm64/fasttrap_isa.c	optional config_dtrace
+bsd/dev/arm64/disassembler.c	optional config_dtrace
+bsd/dev/arm64/sdt_arm.c		optional config_dtrace
+
+bsd/kern/bsd_stubs.c		standard
+
+# Opt-in ziyi hardware probes; adapters require SWEET.
+bsd/dev/ziyi_g7_clock.c standard
+bsd/dev/ziyi_g7_clock_crc.c standard
+bsd/dev/ziyi_g7_engine.c standard
+bsd/dev/ziyi_g7_policy.c standard
+bsd/dev/ziyi_g7_sha256.c standard
+bsd/dev/ziyi_gpu_probe.c standard
+bsd/dev/ziyi_gpu_probe_contract.c standard
+bsd/dev/ziyi_wifi_probe.c standard
+
+bsd/dev/ziyi_g8_contract.c standard
+
+bsd/dev/ziyi_g8_drain.c standard
+
+bsd/dev/ziyi_g8_engine.c standard
+
+bsd/dev/ziyi_g8_memory.c standard
+
+bsd/dev/ziyi_g8_registers.c standard
+
+bsd/dev/ziyi_g8_slot.c standard
+
+bsd/dev/ziyi_g8_translation.c standard
+
+bsd/dev/hakios.apple80211.c standard
+bsd/dev/hakios.lx.c standard
+bsd/dev/hakios.net.c standard
+bsd/dev/hakios.qmi.c standard
+bsd/dev/hakios.sta.c standard
+bsd/dev/hakios.wifi.c standard
+bsd/dev/ziyi_wifi_binding.c standard
+bsd/dev/ziyi_wifi_pas.c standard
+bsd/dev/ziyi_wifi_qmp.c standard
+bsd/dev/ziyi_wifi_smmu.c standard
+bsd/dev/ziyi_wifi_capsule.c standard
+bsd/dev/ziyi_wifi_capsule_kernel.c standard
+bsd/dev/ziyi_wifi_bdf.c standard
+bsd/dev/ziyi_wifi_bdf_kernel.c standard
+
+bsd/dev/ziyi_g36_assets/assets.c standard
+bsd/dev/ziyi_g36_assets/assets_vfs.c standard
+bsd/dev/ziyi_g36_assets/assets_adt.c standard
+bsd/dev/ziyi_g36_assets/sha256.c standard

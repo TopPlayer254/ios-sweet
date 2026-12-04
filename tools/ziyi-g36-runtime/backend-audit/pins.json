@@ -1,0 +1,252 @@
+{
+  "result": "G36_V5_AUDIT_SOURCE_PINS",
+  "stageManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
+  "translationUnits": [
+    "ZiyiRuntimeCore.c",
+    "cpu_page_policy.c",
+    "AdrenoPM4.c",
+    "NativeAdrenoMemory.cpp",
+    "NativeAdrenoCpu.cpp",
+    "NativeAdrenoRing.cpp",
+    "ZiyiRuntimeXnu.cpp",
+    "ZiyiRuntimeService.cpp"
+  ],
+  "files": [
+    {
+      "path": "iokit/Kernel/AdrenoPM4.c",
+      "sha256": "c4b0227859a1e771c5f349524b718b08444f518ef960bfa4b50f6fd4ab30ad2f"
+    },
+    {
+      "path": "iokit/Kernel/AdrenoPM4.h",
+      "sha256": "86f4e84eece0f2e67f786d03cea8b82c696377fc5af9f890dd164bbfe24abd29"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxGmu.h",
+      "sha256": "00f582b7b01770ab8d23bf1288a25bf166f15c29e13ff9a0d17de466bea0c351"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxHwInit.h",
+      "sha256": "cf9a8688928318c6b376ce76990cfc137ebd9a8450db4e673fb83eaaf4e000c7"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxPower.h",
+      "sha256": "263f87103068a340b7fadf38b8c70b920173e9481c0b349a8f968f0c11635b70"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxService.h",
+      "sha256": "76fd652e44874ecbd8ff8e8ff5feaa197ba987f968d45b933aff196761870458"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxSmmu.h",
+      "sha256": "d75891f886262c4b973e668e31659a2bb18180fc566db39ddc19d577f612be4c"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA6xxZap.h",
+      "sha256": "86316bfd118452adcd9976b09fd445d372902581770412aeade4c0c9b4b79e96"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoA740HwInit.h",
+      "sha256": "008e9a923e78798ef54d3c4c37f44bbadd35911515d8832fe04793e51f31588c"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoABI.h",
+      "sha256": "0521fb171b26fd66faa89360ce37e304bdfa7c541163b4fe95107430df098d70"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoBoard.h",
+      "sha256": "648fefb774118d174bf5ef42ab89579edaf781c4f4f08bce393ee7100e54e19b"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoClient.h",
+      "sha256": "ac6a35c5b2e3080655cdf41870f0d0551d0961b773192f7adf2effe283f5e7aa"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoCpInit.h",
+      "sha256": "cef0308818a910ae1bc08d4ed86e4b01adbbea73f6b56252fd9d28fede4926e6"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoCpu.cpp",
+      "sha256": "0caf8cb69ba705de9c91e8fb5556d91cb5da66217cfe6f25efd427cfcc1e2892"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoDisplay.h",
+      "sha256": "5722f5642ff8fc7ab40342a28bd8c7b78ace218b0656f3afebc105f4552e5097"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoFirmware.h",
+      "sha256": "78d42a674a06aed96a5b206b927964772222eda33f93ae6d6509b6a5e9aba75b"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGeneration.h",
+      "sha256": "bca5ec1153b8defa85d6cd74cb57c62b3e88bef7f353e6cd52cea184ac18fef1"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuConfig.h",
+      "sha256": "e07d205c1fa429c1e1d4966e50a7de9bfe7d591027c54d15e11562421a421a1c"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuContext.h",
+      "sha256": "69a6527dae20e0bd00ed835de13ad962a61e14290968790146368e980904d9f6"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuMemory.h",
+      "sha256": "06e5320eb85de04b2017fcad611fcb518e9cebcf44a10ca0e2cc60d7443e4a56"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuPlatform.h",
+      "sha256": "5634adbedceac94f0bb75b2207caeff256115b5d9dcebf38fd88efba4d979d1d"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGmuService.h",
+      "sha256": "69eb1d457b8bb4798cbc739b13ae86e2eb500e89ed13720deb8ed0728d55e04d"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGpu.h",
+      "sha256": "340259bbb2261da3cf4c0c0c0c8b96278de4980ab997286e7acd35a0f92d5dcf"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGpuContext.h",
+      "sha256": "0c6a5a4ac8e04df8b4e8402f0db46e2130d5d4d1160bdc57208a7612d282f9db"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoGpuProfile.h",
+      "sha256": "5eb3fc6017ef4b8ab46372d70ee96abe3748ecb893988b40f4c5546a94f9b0bd"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoIntegration.h",
+      "sha256": "f2f845186046c8ab3a0187b409e1f67cea425214ba823cc1b86a067afc732506"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoIrq.h",
+      "sha256": "6f50851f657ad8726e9789260c633c6a6654b769fff8fd8a4263086a5865f44c"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoKernelTime.h",
+      "sha256": "116282b37048c7f1549144765287fe4c06b5d394b1e27010cb5c834c7bb216b8"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoMemory.cpp",
+      "sha256": "2f7f78c66026be0dd7dc2d90741dea996c511e8b064551cbcdceeee18f136d44"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoMemory.h",
+      "sha256": "23ffdf16bea742e693fe6964fd425f7dfc7706a6eab3d98008cee9db370a8155"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoPwrup.h",
+      "sha256": "708830fae4f6a5cea765992d44135126d7a034a239adece94f094d862819e889"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoPwrupRegs.h",
+      "sha256": "8067d9625e922173912eea09e6a504d9c1b31234d4656f8dd4148855882918e1"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoRing.cpp",
+      "sha256": "05c1ecd8f0a41721dade807ac935a9a487120310ba288667e58bc8e6b362f4cb"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoRing.h",
+      "sha256": "07c105de87eab1f18ebf4ad27cb85d5aa2b96ec4f691fa31489a042339dc00d4"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoRingAdopt.inc",
+      "sha256": "dfa15cc57aad2bb34e93538e50506c77d2fd1eec4f5de058ffed378aab98c103"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoScheduler.h",
+      "sha256": "e514be845b1f4d2529b5ac22130abdcc16491667d7946202f5bf832d2ddcfb5e"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSha256.h",
+      "sha256": "4c4f1a23f146c1370615ee52912b9bb0c2a3b919ccf14e07314460ffcdb34a74"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSmmuContext.h",
+      "sha256": "5e509b502e3eb1ba2f46d5cf56fb60d3c35cac42f4819f3a8208027503646eda"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSmmuMemory.h",
+      "sha256": "20377de999f61609beca93fad3a3f9d2b2678e1cf1c554c8b9e3d0279e6d9a96"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSmmuService.h",
+      "sha256": "6e5a666a4c6b28c9dc3ae6c59ce4c55ccb1ef63ac49901cf56759f0dd5a905df"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoStatus.h",
+      "sha256": "7305cce3eefbf63176fd08f3d6eb92aa4b874fffb37bda94666fea53d62a2a34"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoSubmit.h",
+      "sha256": "cd26618dafefc434b7cacca958a0e1a8ff9bb6065b1d419eedd91e9458b80fa0"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoTimer.h",
+      "sha256": "41fd744b29cb12a107d86b6e74a0abe33fa877326e2471e2d534241b016341eb"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoTrace.h",
+      "sha256": "43f4fda5beebe3e794870109a1edcc90fd0504a4e87d8e4638d831adf18e9d84"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoUserClient.h",
+      "sha256": "2ead76e222c9058cd59e2381e927a5a462a7f8bf29603b01c63a07d44ede9e97"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoVm.h",
+      "sha256": "12fab2c194a9cb3ec48077826f10a9a660f411f6066e1a8e684e7f1000ef8390"
+    },
+    {
+      "path": "iokit/Kernel/NativeAdrenoVmAlias.h",
+      "sha256": "d49aa83803a6e98ade57b629bfaae2fd06ffb27a0f59077075d272fa11308d77"
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeBoot.h",
+      "sha256": "c7726e23b5edb57ba64714dbe8d2f869382567b68e95b1ddc467c1f3b4674497"
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeCore.c",
+      "sha256": "6fe3c5eed54de9920b1587dbdbdd55242320deee3ae501cf417451a368f240ad"
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeCore.h",
+      "sha256": "e298d41c2a336dfbb499c181a1ad0fabf13fbb8f139bcd740fe12256f0bf4186"
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeFacts.h",
+      "sha256": "029d6713ca06515b5f66af3a2f3eb38d73f3f439120273195ffe5d196553fe37"
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
+      "sha256": "2eb0d07e0cfcbcd7ab9a428119dd5437b4a0d077f4afcc822cb8e95e789e129e"
+    },
+    {
+      "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
+      "sha256": "0399f542bb2296319cf2e34a0cf934690896e74aa4c77358a9ed477d5244390a"
+    },
+    {
+      "path": "iokit/Kernel/cpu_page_policy.c",
+      "sha256": "1265f65f92690a68368fa309fd43da5c34e03ae107defd3b32d0d19199bee83e"
+    },
+    {
+      "path": "iokit/Kernel/cpu_page_policy.h",
+      "sha256": "6e47dc70dee50d3cfe5f14a65b9dd1e6f964244f168dce31d94fb64c7e91e105"
+    },
+    {
+      "path": "iokit/Kernel/g36_memory_granule.h",
+      "sha256": "13283f6dc1d5410accc272ec2ba936a46251f6e8014bff2baef581dbe64910f4"
+    },
+    {
+      "path": "bsd/dev/ziyi_g24_native.inc",
+      "sha256": "9bdb6c264b9a8b39c090fa4b192be12119d653f5299ef70c6d4d1d1e889206a8"
+    },
+    {
+      "path": "bsd/dev/ziyi_gpu_probe.c",
+      "sha256": "f5947fe8a7fe2504efb59bc955a86faa7b89bedf9808c450a6b2167191cd8650"
+    },
+    {
+      "path": "iokit/Kernel/IOUserClient.cpp",
+      "sha256": "50769b79594a357157a3adcd53ee8ddd108c3e7295af3c3889023d4a0767eba8"
+    }
+  ]
+}
