@@ -1,4 +1,4 @@
-G36 v5 backend audit, generation 2
+G36 v5 backend audit, generation 3
 =================================
 
 This is a new audit for the changed G36 scope. Historical G19–G35 source
@@ -20,11 +20,13 @@ python tools/ziyi-g36-runtime/full-ci-audit/audit_ci.py \
 
 The verbose log must contain the genuine compile command for each of the eight
 translation units exactly once. `--objects-root` must resolve each command's
-object basename uniquely. Genuine XNU C_RULE commands omit `-o`: only a single
-flat `iokit/Kernel/*.c` input may infer its basename `.o` output. That object must
-be found uniquely under a directory named `iokit`. C++ commands still require
-their actual explicit output. This handles the three real C commands observed
-in full build 47312502450 without changing their invocation evidence.
+object path from the real `iokit.filelist` stanza. The stanza must list all eight
+G36 objects exactly once and emit the selected
+`DEVELOPMENT_ARM64_SWEET/iokit/DEVELOPMENT/${obj}` directory under `xnu.obj`.
+Genuine XNU C_RULE commands omit `-o`: only a single flat `iokit/Kernel/*.c`
+input may infer its basename `.o` output. C++ commands retain their explicit
+`.cpo` output. No parent-directory name is guessed. The second real build
+proved that object parents are `DEVELOPMENT`, while source parents are `Kernel`.
 The ring object alone requires
 `-DNATIVE_ADRENO_RING_DISABLE_PROFILING=1`; XNU's C++ rule uses the per-object
 `NativeAdrenoRing.cpo_CFLAGS_ADD` variable.
@@ -44,11 +46,26 @@ These checker tests do not qualify a compiled backend or native hardware.
 Even a later `G36_V5_BACKEND_FULL_KERNEL_PASS` does not prove native GPU execution,
 Metal publication, or accelerated iOS UI; those result fields remain false.
 
-`qualify_existing.py --ci <downloaded-original-CI> --out <new-evidence>` also
-checks the original genuine full log and actual `b1222899...` kernel. All eight
-compile invocations, eight TU code witnesses, six linked handoff edges, PM4 and
-admission callers and original SQE STR/DSB pass. It retains generation 1's
-actual missing-`-o` refusal and the original failed CI conclusion. The original
-run did not upload the eight objects, so this independent receipt explicitly
-does not qualify object hashes or claim full kernel qualification. The next
-source CI must capture all eight genuine objects before post-link audits.
+`capture_objects.py` uses the same genuine-log layout and resolver as the
+post-link auditor. Capture all eight objects before any post-link audit:
+
+```sh
+python tools/ziyi-g36-runtime/backend-audit/capture_objects.py \
+  --objects-root dxb/build/xnu.obj \
+  --build-log u1-evidence/g36-full-build.log \
+  --out u1-evidence/g36-objects
+```
+
+The captured root preserves the actual configuration-relative hierarchy. The
+post-link auditor can use either the original xnu.obj root or the captured
+root. Capture records hashes and readback only; code qualification follows.
+
+`qualify_batch2.py --ci <downloaded-second-CI> --out <new-evidence>` checks the
+second real log and actual kernel. Eight compile invocations, eight TU code
+witnesses, six linked handoff edges, PM4/admission callers and original SQE
+STR/DSB pass. A clearly labelled synthetic fixture populates the exact object
+paths proven by that genuine log, then tests all eight captures/readbacks and
+shared resolution. It reproduces the previous failed parent-name predicate.
+Both original failed CI conclusions remain unchanged. Their absent object
+artifacts cannot be qualified retrospectively; no full kernel qualification is
+claimed by these local checks. The next source CI must capture actual objects.

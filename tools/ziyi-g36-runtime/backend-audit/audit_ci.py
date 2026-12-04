@@ -1,4 +1,4 @@
-"""G36 backend auditor generation 2; implicit real XNU C_RULE outputs supported.
+"""G36 backend auditor generation 3; object paths from actual linker filelist.
 
 Run from the CI checkout with --xnu dxb/xnu --kernel <unstripped ARM64 kernel>
 --build-log <verbose full build log> --objects-root <BUILD/obj/DEVELOPMENT_ARM64_SWEET>
@@ -105,13 +105,33 @@ def code(raw, parsed, name):
     require(len(data) >= 4 and any(data), 'Empty linked code: ' + name)
     return address, data
 
-def resolve_object(root, invocation):
+def object_layout(log, units):
+    expected = {Path(unit).stem+('.cpo' if unit.endswith('.cpp') else '.o') for unit in units}
+    matches = []
+    pattern = r'for\s+obj\s+in\s+([^;]+);\s*do\s*\\?\s*echo\s+(\S+)/\$\{obj\}'
+    for match in re.finditer(pattern, log):
+        names = shlex.split(match[1])
+        if not expected.issubset(names):
+            continue
+        absolute = match[2]
+        anchor = '/xnu.obj/'
+        require(absolute.count(anchor) == 1, 'Real object filelist must bind xnu.obj root')
+        relative = absolute.split(anchor,1)[1]
+        require(re.fullmatch(r'DEVELOPMENT_ARM64_SWEET/iokit/DEVELOPMENT', relative) is not None,
+                'Object filelist is not the selected real SWEET IOKit configuration: '+relative)
+        require(all(names.count(name) == 1 for name in expected), 'Ambiguous duplicate G36 names in real linker filelist')
+        matches.append(dict(actualDirectory=absolute, relativeDirectory=relative,
+                            filelistStanzaSHA256=sha(match[0].encode()), objectNames=sorted(expected)))
+    require(len(matches) == 1, 'Expected one actual iokit.filelist stanza containing all eight runtime objects')
+    return matches[0]
+
+def resolve_object(root, invocation, layout):
     name = Path(invocation['object']).name
-    paths = list(root.rglob(name))
-    if invocation['implicitCOutput']:
-        paths = [p for p in paths if p.parent.name.lower() == 'iokit']
-    require(len(paths) == 1, 'Missing/ambiguous actual object ' + name)
-    return paths[0]
+    require(name in layout['objectNames'], 'Object not in actual selected linker filelist: '+name)
+    path = root/layout['relativeDirectory']/name
+    require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root.resolve()),
+            'Missing/outside selected SWEET filelist object: '+str(path))
+    return path
 
 def symbol(parsed, fragment):
     names = [name for name in parsed['symbols'] if fragment == name or
@@ -191,13 +211,15 @@ def main():
     a = ap.parse_args()
     pin = json.loads((P/'pins.json').read_text())
     rows = source_checks(a.xnu, pin)
-    commands = compile_commands(a.build_log.read_text(errors='replace'), pin['translationUnits'])
+    log = a.build_log.read_text(errors='replace')
+    commands = compile_commands(log, pin['translationUnits'])
+    layout = object_layout(log, pin['translationUnits'])
     spec = importlib.util.spec_from_file_location('g36_macho_exec', P/'macho_exec.py')
     macho = importlib.util.module_from_spec(spec); spec.loader.exec_module(macho)
     objects = []
     for unit, invocation in commands.items():
         name = Path(invocation['object']).name
-        path = resolve_object(a.objects_root, invocation)
+        path = resolve_object(a.objects_root, invocation, layout)
         obj = path.read_bytes()
         require(obj[:8] == bytes.fromhex('cffaedfe0c000001'), 'Not ARM64 Mach-O object: ' + name)
         op = macho.text_symbols(obj); witness = symbol(op, WITNESSES[unit]); code(obj, op, witness)
@@ -207,9 +229,9 @@ def main():
     raw = a.kernel.read_bytes(); parsed = macho.text_symbols(raw)
     linked, edges, sqe, incoming = linked_checks(raw, parsed)
     a.out.mkdir(parents=True, exist_ok=False)
-    result = dict(result='G36_V5_BACKEND_FULL_KERNEL_PASS', auditorGeneration=2, commit=os.environ.get('GITHUB_SHA'),
+    result = dict(result='G36_V5_BACKEND_FULL_KERNEL_PASS', auditorGeneration=3, commit=os.environ.get('GITHUB_SHA'),
                   pinsSHA256=sha((P/'pins.json').read_bytes()), kernelSHA256=sha(raw),
-                  buildLogSHA256=sha(a.build_log.read_bytes()), files=rows, objects=objects,
+                  buildLogSHA256=sha(a.build_log.read_bytes()), objectLayout=layout, files=rows, objects=objects,
                   linkedWitnesses=linked, actualCalls=edges, sqeSequenceOffsets=sqe, incomingCalls=incoming,
                   ringProfilingDisabled=True, realPM4Linked=True, originalSqeStrDsbRetained=True,
                   nativeExecution=False, hardwareQualified=False, MetalPublished=False,

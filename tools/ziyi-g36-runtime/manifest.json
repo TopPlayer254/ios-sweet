@@ -419,8 +419,8 @@
       "path": "bsd/dev/ziyi_g36_assets/assets.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "9c3e15609707a783e1e537cf8048e1a22417e4e01ead7eef9ded5a3cffdfcd4d",
-      "bytes": 9550
+      "afterSHA256": "1d6835bcc9fadf5d134fa96b072fcd2f2ce9ac53ed0f08d4e8811028bbd3bc0f",
+      "bytes": 9670
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets.h",
@@ -625,9 +625,9 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "3eb57449d56e04ba66c8d759ed481c4907aebd370c655f7ab143b757e25cc270",
+  "patchSHA256": "a9332f92c8041198c7861050cd9238437140ad7d7ea10acd9e85f4615373361d",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
-  "deliveryManifestSHA256": "cd3c48ecea7e8706caf926c23a488e39d67e078d8290416c6f0f13c6434cf92d",
+  "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
     "ZiyiRuntimeCore.c",
     "cpu_page_policy.c",
