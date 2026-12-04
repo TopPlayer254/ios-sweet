@@ -29,3 +29,10 @@ static inline int ziyi_metal_cpu_map_valid(uint64_t logical_bytes,
         returned_bytes == backing && address <= UINT64_MAX - backing &&
         (!placed_address || address == placed_address);
 }
+
+/* Copying a known retained IOSurface reads exactly its logical allocation.
+ * This is not a pin/import: no page rounding or adjacent bytes are allowed.
+ */
+static inline int ziyi_metal_copy_range_valid(uint64_t address,uint64_t bytes) {
+    return address && bytes && address<=UINT64_MAX-bytes;
+}

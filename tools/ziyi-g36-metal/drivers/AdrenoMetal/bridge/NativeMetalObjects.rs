@@ -610,6 +610,40 @@ pub unsafe extern "C" fn nmb_buffer_new_no_copy_releasing(device: *mut NmbDevice
     unsafe { no_copy(device, pointer, length, options_word, deallocator) }
 }
 
+/// Explicit IOSurface copying. No ordinary Metal no-copy call reaches this API.
+///
+/// # Safety
+/// pointer is the exact known IOSurface allocation, readable and writable until
+/// release runs; release/context can be used on the runtime's release thread.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn nmb_surface_buffer_new_copied_releasing(
+    device: *mut NmbDevice, pointer: *mut c_void, length: u64,
+    release: Option<NmbRelease>, context: *mut c_void,
+) -> *mut NmbBuffer {
+    guard(std::ptr::null_mut(), || {
+        let address = pointer as u64;
+        if address == 0 || length == 0 || address.checked_add(length).is_none() {
+            return Err("IOSurface copy must name an exact readable and writable owned range".into());
+        }
+        let base = NonNull::new(pointer as *mut u8).ok_or("null IOSurface memory")?;
+        let device = get(device)?;
+        let deallocator = release.map(|release| {
+            let context = ReleaseContext(context);
+            Box::new(move |pointer: NonNull<u8>, length: u64| {
+                let context = context;
+                // SAFETY: the C caller's retained IOSurface owner.
+                unsafe { release(context.0, pointer.as_ptr() as *mut c_void, length) }
+            }) as Deallocator
+        });
+        // SAFETY: the IOSurface caller retains the exact range through release.
+        let memory = unsafe { HostMemory::new(base) };
+        let buffer = unsafe {
+            device.0.new_buffer_with_copied_host_memory(memory, length, options(0)?, deallocator)
+        }.map_err(e("IOSurface copied buffer"))?;
+        Ok(boxed(NmbBuffer(buffer)))
+    })
+}
+
 /// NoCopyPages records the VM objects and offsets behind each imported address range.
 /// The device's no-copy mutex covers both this table and import creation. When the
 /// mapping changes, the bridge tells the runtime before it imports the new pages.

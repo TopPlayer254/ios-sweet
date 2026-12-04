@@ -21,6 +21,7 @@
 #include "ExceptionDiag.h"
 #include "NativeAdrenoSystemFormatPolicy.h"
 #include "ZiyiMetalPolicy.h"
+#include "ZiyiTurnipDebug.h"
 
 @interface _MTLDevice : NSObject
 @end
@@ -39,13 +40,19 @@ namespace publish {
 static bool requestedPath(const char *name, char *path, size_t size) {
     Dl_info info = {};
     if (!dladdr(reinterpret_cast<const void *>(&requestedPath), &info) || !info.dli_fname) return false;
-    snprintf(path, size, "%s", info.dli_fname);
+    if (strcmp(name, "NativeAdrenoMetal.publish") == 0) {
+        return ziyi_metal_marker_path(info.dli_fname, path, size) && access(path, R_OK) == 0;
+    }
+    const int count=snprintf(path, size, "%s", info.dli_fname);
+    if(count<0 || size_t(count)>=size)return false;
     char *slash = strrchr(path, '/');          // the bundle's executable: <dir>/NativeAdrenoMetal.bundle/NativeAdrenoMetal
     if (!slash) return false;
     *slash = 0;
     slash = strrchr(path, '/');
     if (!slash) return false;
-    snprintf(slash + 1, size - size_t(slash + 1 - path), "%s", name);
+    const size_t remaining=size-size_t(slash+1-path);
+    const int appended=snprintf(slash+1,remaining,"%s",name);
+    if(appended<0 || size_t(appended)>=remaining)return false;
     return access(path, R_OK) == 0;
 }
 static bool requested() {
@@ -153,9 +160,7 @@ static id deviceForPort(unsigned port) {
         tried = true;
         exceptiondiag::start(); // the throw site of an uncaught exception, for the kernel's THROW row (ExceptionDiag.h)
         // The board selects Turnip's render-pass and concurrent-binning options.
-        if (NATIVE_ADRENO_TURNIP_DEBUG[0]) {
-            setenv("TU_DEBUG", NATIVE_ADRENO_TURNIP_DEBUG, 0);
-        }
+        ZiyiTurnipDebug ziyiDebug; // exact first-test A662 sysmem profile, restored on return
         if (!ziyi_metal_process_allowed(getprogname())) return nil;
         // The discovery releases the accelerator port when it is done; the monitor and the scanout client keep using it.
         if (void *iokit = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW | RTLD_LOCAL)) {

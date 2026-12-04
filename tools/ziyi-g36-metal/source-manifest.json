@@ -31,13 +31,13 @@
     },
     {
       "path": "drivers/AdrenoMetal/bridge/NativeMetalObjects.h",
-      "bytes": 20661,
-      "sha256": "6376270fa5fa7201d76ad7f37b58cadc05c2bf49891e83abc083e63678d80b24"
+      "bytes": 21033,
+      "sha256": "3a7cd399a579ddb034fcd75ff1051ddadb9eeaec1edf77c0d569abfeafdc1251"
     },
     {
       "path": "drivers/AdrenoMetal/bridge/NativeMetalObjects.rs",
-      "bytes": 100269,
-      "sha256": "64224aac1c9dba3dfc910487bf01017272f47d482fe3007a2801ed1806d6c3c4"
+      "bytes": 101905,
+      "sha256": "bd0c0101ef0cf8503bfb91eda742aa481a705d298eec5454818a29b2ab2a72e7"
     },
     {
       "path": "drivers/AdrenoMetal/bridge/patches/0001-optional-constant-output-members.patch",
@@ -181,13 +181,18 @@
     },
     {
       "path": "drivers/AdrenoMetal/bridge/patches/0029-capture-shader-inputs-and-driver-output.patch",
-      "bytes": 9042,
-      "sha256": "295862753960fb5af693baf77f3dee3b304c2ed08e67a94b02fe7d293d922fee"
+      "bytes": 9063,
+      "sha256": "5d8fece6b65a16a03ea75475ab5610e0fd6d98b637264fe3e62b93f492222337"
+    },
+    {
+      "path": "drivers/AdrenoMetal/bridge/patches/0030-ziyi-iosurface-copied-buffer.patch",
+      "bytes": 3106,
+      "sha256": "43a55659bdedc200299049edf3ea65c52ed44ae514010cb36f003c3b97ed37a7"
     },
     {
       "path": "drivers/AdrenoMetal/bridge/patches/series",
-      "bytes": 1277,
-      "sha256": "0cf0f85f988fc9d3e3b90a83e3931d394e10d782d21f7e53d5d7aaf34f02fae2"
+      "bytes": 1317,
+      "sha256": "5bbc5281d4183b5fcede075ab20687cb5804f2e8e18be37dc5e2d016c748f690"
     },
     {
       "path": "drivers/AdrenoMetal/CacheExport.h",
@@ -221,13 +226,13 @@
     },
     {
       "path": "drivers/AdrenoMetal/NativeAdrenoMetalConfig.h",
-      "bytes": 908,
-      "sha256": "bfb8274e158dbadff623141824b11297b1f36d1e9e346aa6a8f3fe7544d4a66b"
+      "bytes": 1063,
+      "sha256": "cd3876d1d35903330e93201b23f59022dd6b55e40670fd6f2d6da1bd6c7b408b"
     },
     {
       "path": "drivers/AdrenoMetal/NativeAdrenoMetalPlugin.mm",
-      "bytes": 21591,
-      "sha256": "ca50e2edc841f24bc6ef48d3c3abdf85df3bd9b6958a020ef3fc062ebef95210"
+      "bytes": 21932,
+      "sha256": "9ea75f7c39cb054afa46737483bd261aaf71173525fb4120a7e17d2d0d544dce"
     },
     {
       "path": "drivers/AdrenoMetal/NativeAdrenoSystemFormatPolicy.h",
@@ -246,8 +251,8 @@
     },
     {
       "path": "drivers/AdrenoMetal/NativeBridgeMetalFrontend.mm",
-      "bytes": 125728,
-      "sha256": "687b87aa6d01c4a358221d52c5287770cb5f71491a43a390341f777650b39d14"
+      "bytes": 126347,
+      "sha256": "0e38fe30749137e63255d679056550cd4cec0cd579f1802d72742ead99e3835b"
     },
     {
       "path": "drivers/AdrenoMetal/NativeMetalBridgePhase.h",
@@ -256,8 +261,8 @@
     },
     {
       "path": "drivers/AdrenoMetal/NativeTurnipSmoke.h",
-      "bytes": 35239,
-      "sha256": "75bdffcb312402df516016dfc7c12a4afeaa97e2efeace5e8ece179329085f3b"
+      "bytes": 35226,
+      "sha256": "456ee49e07628a7c773a25d56015797828671916719f2e388aefdc8d1f2ab6dd"
     },
     {
       "path": "drivers/AdrenoMetal/OfflineMetalCommandWire.h",
@@ -351,13 +356,18 @@
     },
     {
       "path": "drivers/AdrenoMetal/ZiyiMetalPolicy.h",
-      "bytes": 397,
-      "sha256": "300d88ee0344b6a8dcb9989c815acbba52a527313967ea3f2afd9be5beb16d9d"
+      "bytes": 2652,
+      "sha256": "d7e3cea0312c46a18aaefd1349928696f8ab2bc3629e3f154ba168881a587fa8"
     },
     {
       "path": "drivers/AdrenoMetal/ZiyiNativeMemoryContract.h",
-      "bytes": 1357,
-      "sha256": "e5e90997a51f3a14094111e3705a3f2cd6474ad9c2a3fb78aab7951f7f831bee"
+      "bytes": 1656,
+      "sha256": "40ca061714beabaedc256cbeffbf89188627ec8503d8155f7a1d66e7a33040bf"
+    },
+    {
+      "path": "drivers/AdrenoMetal/ZiyiTurnipDebug.h",
+      "bytes": 582,
+      "sha256": "d1697625cb81b821d7f9f92da9c640d0046038c926e5c033f04aef37a0ce6a2b"
     },
     {
       "path": "drivers/AdrenoZiyi/LICENSE",
@@ -371,8 +381,8 @@
     },
     {
       "path": "drivers/AdrenoZiyi/ZiyiNativeMemoryContract.h",
-      "bytes": 1357,
-      "sha256": "e5e90997a51f3a14094111e3705a3f2cd6474ad9c2a3fb78aab7951f7f831bee"
+      "bytes": 1656,
+      "sha256": "40ca061714beabaedc256cbeffbf89188627ec8503d8155f7a1d66e7a33040bf"
     },
     {
       "path": "kits/AdrenoPM4/AdrenoConstants.c",
@@ -611,8 +621,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 1845,
-      "sha256": "5034aaa748f133cc452a37abc368fe0e8ca816563ff209629c71a222496fec1a"
+      "bytes": 3666,
+      "sha256": "536dec5988debda850b4dbc623ad84a7619b3955ccdcd7fdb95ce37720484f64"
     },
     {
       "path": "scripts/build-adreno-metal-bridge.py",
@@ -621,8 +631,8 @@
     },
     {
       "path": "scripts/build-adreno-metal-plugin.py",
-      "bytes": 8812,
-      "sha256": "c1ae0622d7d99cff751100a0cb358cd617d6792187ebd4cffeeacc44566f61fd"
+      "bytes": 9105,
+      "sha256": "849b1127dcb0581f6c92602d9857d2a561ad2e54bea70110b5b91d005d4b76af"
     },
     {
       "path": "scripts/build-turnip-darwin.py",
@@ -656,8 +666,8 @@
     },
     {
       "path": "scripts/g36-build.py",
-      "bytes": 11198,
-      "sha256": "78e7c7e399655a702c5d15ea8cf470ff5bcd4b8235aebd7aa99dd2991cafa18f"
+      "bytes": 11233,
+      "sha256": "66a3492b0a6a9121e09abc4c753fd06ccf5bd53d624f8ecdc60d8271b78259c0"
     },
     {
       "path": "scripts/gen-turnip-smoke-shaders.py",
@@ -671,8 +681,8 @@
     },
     {
       "path": "test_metal_policy.c",
-      "bytes": 1919,
-      "sha256": "f4869c8806e30620fd43ffff43cd6546dc400d044d92a58b444060642743d4ca"
+      "bytes": 4067,
+      "sha256": "04773467a5aca16dd851feabf2743e625040c8af0d56d1acc6750b528d746587"
     }
   ],
   "publicationMarkerCreated": false,
@@ -686,5 +696,18 @@
   "initialCargoLock": "Generated in first CI; retained and consumed --locked --offline; no upstream lock exists",
   "realIOSCompilePassed": false,
   "nativeMetalAPITestPassed": false,
-  "acceleratedUIProven": false
+  "acceleratedUIProven": false,
+  "packageVersion": 3,
+  "createdUtc": "2026-12-03T16:58:27.232013+00:00",
+  "parentPublicIntelCommit": "ee8b27b31e88e9dfaa47276ffd4f054981815d21",
+  "iosurfaceCopyPolicy": {
+    "mode": "Explicit known IOSurface objects only; ordinary Metal NoCopy unchanged",
+    "allocationLength": "Exactly IOSurfaceGetAllocSize; never expanded",
+    "runtime": "Pinned production CopiedBuffers; copy_in before submission and merge_back after batch completion",
+    "unsupportedBackendOrFence": "Error, never success",
+    "hostImportAdvertised": false
+  },
+  "publicationPath": "Own dladdr image basename; legacy exact name or NativeAdrenoMetal-g36-<lowercase hex8>.bundle only",
+  "initialTurnipProfile": "sysmem,noubwc,nobin,nolrz; scoped initialization, previous environment restored",
+  "qualifiedHost": "C policy with ASAN/UBSAN, exact 30-patch inverse, actual CopiedBuffers unit tests; no native proof"
 }

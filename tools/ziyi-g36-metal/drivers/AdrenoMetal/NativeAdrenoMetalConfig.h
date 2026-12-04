@@ -27,3 +27,8 @@
 #if NATIVE_ADRENO_SCANOUT_COPY || NATIVE_ADRENO_QUARTZCORE_DISPLAY_STATE || NATIVE_ADRENO_A740_REPLAY
 #error "Ziyi iOS16 build forbids unqualified A740/display paths"
 #endif
+
+// Explicit IOSurface copying is a board extension, never a global no-copy fallback.
+#ifndef ZIYI_IOSURFACE_SHADOW
+#define ZIYI_IOSURFACE_SHADOW 0
+#endif

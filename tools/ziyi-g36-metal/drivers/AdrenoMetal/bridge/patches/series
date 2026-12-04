@@ -27,3 +27,4 @@
 0027-discard-inline-first-copy-summary.patch
 0028-defer-pass-begin-for-memoryless-colors.patch
 0029-capture-shader-inputs-and-driver-output.patch
+0030-ziyi-iosurface-copied-buffer.patch

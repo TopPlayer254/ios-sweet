@@ -72,6 +72,12 @@ NmbBuffer *nmb_buffer_new_no_copy(NmbDevice *, void *pointer, uint64_t length, u
 NmbBuffer *nmb_buffer_new_no_copy_releasing(NmbDevice *, void *pointer, uint64_t length, uint64_t options,
                                             void (*release)(void *context, void *pointer, uint64_t length), void *context);
 void nmb_buffer_release(NmbBuffer *);
+/* Explicit IOSurface-only host copy. The runtime never imports these pages.
+ * CPU copy-in precedes submission; merge-back follows a real GPU fence before
+ * completion callbacks. A refusal leaves release/context owned by the caller.
+ */
+NmbBuffer *nmb_surface_buffer_new_copied_releasing(NmbDevice *,void *,uint64_t,
+    void (*release)(void *,void *,uint64_t),void *);
 void *nmb_buffer_contents(const NmbBuffer *);
 uint64_t nmb_buffer_length(const NmbBuffer *);
 bool nmb_buffer_did_modify_range(const NmbBuffer *, uint64_t offset, uint64_t length);

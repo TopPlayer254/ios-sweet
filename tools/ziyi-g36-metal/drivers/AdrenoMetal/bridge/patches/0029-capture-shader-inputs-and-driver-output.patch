@@ -48,6 +48,7 @@ diff --git a/crates/metal2vulkan-runtime/src/pipeline/graphics.rs b/crates/metal
          let kept_at = split.then(std::time::Instant::now);
          if content.blend_flags.contains(
 diff --git a/crates/metal2vulkan-runtime/src/shader_capture.rs b/crates/metal2vulkan-runtime/src/shader_capture.rs
+new file mode 100644
 --- /dev/null
 +++ b/crates/metal2vulkan-runtime/src/shader_capture.rs
 @@ -0,0 +1,132 @@

@@ -23,15 +23,16 @@ parser.add_argument('--quartzcore-display-state', choices=['on', 'off'], default
                     help='read and modify display state at the addresses selected for the A740 OS image')
 parser.add_argument('--turnip-replay', choices=['a740', 'off'], default='off',
                     help='include the recorded A740 command stream in the unpublished diagnostic path')
-parser.add_argument('--turnip-debug', default='sysmem,nocb',
+parser.add_argument('--turnip-debug', default='sysmem,noubwc,nobin,nolrz',
                     help='default TU_DEBUG for published Metal devices; an empty value leaves it unset')
-parser.add_argument('--turnip-smoke-debug', default='nocb',
+parser.add_argument('--turnip-smoke-debug', default='sysmem,noubwc,nobin,nolrz',
                     help='default TU_DEBUG for the unpublished Vulkan diagnostic; an empty value leaves it unset')
 parser.add_argument('--shader-compiler', type=Path,
                     help='glslc or glslangValidator executable used to compile the bundled Vulkan shaders')
 parser.add_argument('--skip-shader-validation', action='store_true',
                     help='compile the bundled Vulkan shaders without invoking spirv-val')
 parser.add_argument('--gpu-buddy-test', action='store_true', help='allow exact GPUBuddy executable for the controlled G36 test only')
+parser.add_argument('--iosurface-shadow', action='store_true', help='explicit IOSurface-only owned-copy bridge; no host import or capability override')
 args = parser.parse_args()
 gpu_abi_dir = (ROOT / args.gpu_abi_dir).resolve()
 if not (gpu_abi_dir / 'NativeAdrenoABI.h').is_file():
@@ -39,6 +40,7 @@ if not (gpu_abi_dir / 'NativeAdrenoABI.h').is_file():
 if args.turnip_replay == 'a740' and gpu_abi_dir != (ROOT / 'drivers/Adreno740').resolve():
     raise SystemExit('The recorded command stream requires the A740 ABI; select --turnip-replay off for another GPU')
 board_options = [
+    '-DZIYI_IOSURFACE_SHADOW=' + str(int(args.iosurface_shadow)),
     '-DZIYI_GPU_BUDDY_TEST=' + str(int(args.gpu_buddy_test)),
     '-DNATIVE_ADRENO_SCANOUT_COPY=' + str(int(args.scanout_copy == 'on')),
     '-DNATIVE_ADRENO_QUARTZCORE_DISPLAY_STATE=' + str(int(args.quartzcore_display_state == 'on')),
@@ -113,6 +115,6 @@ assert (magic, cputype, subtype & 0xffffff) == (0xfeedfacf, 0x100000c, 0), 'expe
 # Ziyi builds the plugin only: no donor launchd/Bluetooth/FDR replacement jobs.
 (OUT / 'trust.json').write_text(json.dumps(dict(cdhash=cdhash, turnip_cdhash=turnip_cdhash,
     bundle='NativeAdrenoMetal.bundle', executable_bytes=exe.stat().st_size,
-    publication_marker_created=False, installed_on_phone=False, gpu_buddy_test=args.gpu_buddy_test,
+    publication_marker_created=False, installed_on_phone=False, gpu_buddy_test=args.gpu_buddy_test, iosurface_shadow=args.iosurface_shadow,
     purpose='owner-built iOS16 plugin; trust/installation and native qualification are separate'), indent=2)+'\n')
 print('PASS: iOS16 compositor-only Metal bundle built and signed; not installed or published')

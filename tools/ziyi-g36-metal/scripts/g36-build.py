@@ -130,7 +130,7 @@ compiler=shutil.which('glslangValidator',path=env['PATH'])or shutil.which('glsla
 assert compiler,'A real GLSL-to-SPIR-V compiler is required'
 run('metal-plugin-ios',[sys.executable,ROOT/'scripts/build-adreno-metal-plugin.py',
     '--gpu-abi-dir','drivers/AdrenoZiyi','--turnip-replay','off','--scanout-copy','off',
-    '--quartzcore-display-state','off','--turnip-debug','sysmem,nocb','--gpu-buddy-test','--shader-compiler',compiler],env=env)
+    '--quartzcore-display-state','off','--turnip-debug','sysmem,noubwc,nobin,nolrz','--iosurface-shadow','--gpu-buddy-test','--shader-compiler',compiler],env=env)
 assert digest(lock)==digest(E/'Cargo.lock'),'The compilation changed the retained Cargo.lock'
 
 bundle=ROOT/'build/adreno-metal-plugin/NativeAdrenoMetal.bundle'

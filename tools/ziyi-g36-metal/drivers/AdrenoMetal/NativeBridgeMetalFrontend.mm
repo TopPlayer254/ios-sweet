@@ -28,6 +28,7 @@
 #include "bridge/NativeMetalObjects.h"
 #include "NativeBridgeMetalFrontend.h"
 #include "ZiyiMetalPolicy.h"
+#include "NativeAdrenoMetalConfig.h"
 
 extern "C" void sys_dcache_flush(void *start, size_t length);
 
@@ -243,7 +244,11 @@ static void holdImport(uint64_t identity,uint64_t address,uint64_t bytes,NBBuffe
 
 static NBBuffer *surfaceBuffer(IOSurfaceRef surface,void *base,size_t bytes) {
 #if TARGET_OS_IPHONE
+#if ZIYI_IOSURFACE_SHADOW
+  if(!ziyi_metal_copy_range_valid((uint64_t)(uintptr_t)base,bytes)){NBLOG(@"native-metal: invalid exact IOSurface copy range");return nil;}
+#else
  if(!ziyi_metal_import_range_valid((uint64_t)(uintptr_t)base,bytes)){NBLOG(@"native-metal: IOSurface import is not whole owned 16-KiB pages");return nil;}
+#endif
 #endif
  struct Key {uint64_t identity,address,bytes;};
  const Key value={IOSurfaceGetID(surface),(uintptr_t)base,bytes};
@@ -262,7 +267,14 @@ static NBBuffer *surfaceBuffer(IOSurfaceRef surface,void *base,size_t bytes) {
  }
 
  // The surface keeps its CPU mapping (the imported pages) until the import is freed.
- NmbBuffer *handle=nmb_buffer_new_no_copy_releasing(gDevice,base,bytes,MTLResourceStorageModeShared,releaseSurface,(void *)CFRetain(surface));
+ NmbBuffer *handle=nullptr;
+#if TARGET_OS_IPHONE && ZIYI_IOSURFACE_SHADOW
+  // Explicit board path: no import attempt, capability claim or WB/NC alias.
+  // The pinned runtime owns copying and merges back after its actual GPU fence.
+  handle=nmb_surface_buffer_new_copied_releasing(gDevice,base,bytes,releaseSurface,(void *)CFRetain(surface));
+#else
+  handle=nmb_buffer_new_no_copy_releasing(gDevice,base,bytes,MTLResourceStorageModeShared,releaseSurface,(void *)CFRetain(surface));
+#endif
  if(!handle){CFRelease(surface);NBLOG(@"native-metal: surface import refused: %@",lastError());return nil;}
  gSurfaceImportsMade++;buffer=[NBBuffer new];buffer.handle=handle;buffer.options=MTLResourceStorageModeShared;
  buffer.importedSurface=surface;
@@ -1653,7 +1665,9 @@ static bool pipelineArchives(NSArray *list,std::vector<NmbBinaryArchive *> &arch
  const uintptr_t start=planes?(uintptr_t)IOSurfaceGetBaseAddressOfPlane(surface,plane):(uintptr_t)base;
  const size_t row=planes?IOSurfaceGetBytesPerRowOfPlane(surface,plane):IOSurfaceGetBytesPerRow(surface);
  if(start<(uintptr_t)base || start-(uintptr_t)base>=allocation || !row){refuseSurface(3,surface,d,plane,start-(uintptr_t)base,row);return nil;}
- if(allocation&(page-1)){refuseSurface(2,surface,d,plane,allocation,0);return nil;}
+#if !TARGET_OS_IPHONE || !ZIYI_IOSURFACE_SHADOW
+  if(allocation&(page-1)){refuseSurface(2,surface,d,plane,allocation,0);return nil;}
+#endif
   const size_t bytes=allocation;
  NBBuffer *buffer=surfaceBuffer(surface,base,bytes);if(!buffer){refuseSurface(4,surface,d,plane,start-(uintptr_t)base,row);return nil;}
  NBTexture *texture=planes>=2?textureOnSurface(buffer,d,surface,plane,start-(uintptr_t)base,row):textureOnBuffer(buffer,d,start-(uintptr_t)base,row,true);

@@ -14,6 +14,7 @@
 #define VK_NO_PROTOTYPES 1
 #include <vulkan/vulkan_core.h>
 #include "NativeAdrenoMetalConfig.h"
+#include "ZiyiTurnipDebug.h"
 #include "NativeTurnipShaders.h"   // generated: scripts/gen-turnip-smoke-shaders.py
 #include <dlfcn.h>
 #include <mach/mach.h>
@@ -435,9 +436,7 @@ static Result run(Marker &&mark, const char *libraryPath) {
     setenv("TU_DARWIN_SERVICE", "IOAcceleratorES", 0);
     setenv("MESA_SHADER_CACHE_DISABLE", "true", 0);
     // The board selects Turnip's submission options for its command processor.
-    if (NATIVE_ADRENO_TURNIP_SMOKE_DEBUG[0]) {
-        setenv("TU_DEBUG", NATIVE_ADRENO_TURNIP_SMOKE_DEBUG, 0);
-    }
+    ZiyiTurnipDebug ziyiSmokeDebug; // scoped exact A662 first-test profile
 
     void *lib = dlopen(libraryPath, RTLD_NOW | RTLD_LOCAL);
     if (!lib) return fail(1, -1);
