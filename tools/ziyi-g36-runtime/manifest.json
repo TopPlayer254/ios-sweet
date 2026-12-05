@@ -433,8 +433,8 @@
       "path": "bsd/dev/ziyi_g36_assets/assets_vfs.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "cff1b2237bd8d7b81212208565db1bf3497b5b5b242323a56b08f3c785f10456",
-      "bytes": 11897
+      "afterSHA256": "8673ba708f8ab7a0e227ef8e7688c37262357c08ffd3da786ddbe33caab1770d",
+      "bytes": 13259
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_vfs.h",
@@ -632,7 +632,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "5dc884eb11670aefaf9e6ce2bc8a96c74a70e379375f89e712a61f8a359a17bf",
+  "patchSHA256": "5ffd5bf2aeb518c7cc6f54d774cba39849c70268c059d206c778fc61ecf2450f",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -660,10 +660,10 @@
   "nativeRuntimeProven": false,
   "integrationInputs": [
     {
-      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-observer-join-stage-v1\\source-manifest-integrate.json",
-      "sha256": "062a7b12ecc3d89ae72b0981ee239b4f17693e2c23f00357ac6937de79f9128f",
-      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-observer-join-stage-v1\\files"
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-apps-parent-stage-v1\\source-manifest.json",
+      "sha256": "fa40f15b73cb6a76be82062b545bfe6c6ee6cf22c0e264587fe4b686d5aec655",
+      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-apps-parent-stage-v1\\files"
     }
   ],
-  "publicationParent": "6b194102dd1a33d55ad902acb5d151959e8a6fa5"
+  "publicationParent": "9fd1edf8de7f2b49a7a740b9f0db7a4a2f186608"
 }

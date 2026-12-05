@@ -640,7 +640,7 @@
 +int ziyi_gpu_assets_board_before_init(void);
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_vfs.c
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,194 @@
 +/* SPDX-License-Identifier: MIT
 + * Journaled VFS only. No raw UFS/HFS write, flash, overwrite or configuration
 + * patch. Snapshot-invalid partial files remain retained for manual recovery. */
@@ -710,7 +710,7 @@
 +static int av_absent(void*cookie,const struct g36_asset_entry*e){
 + struct av_context*c=cookie;vnode_t vp=NULLVP;int error=vnode_open(e->path,FREAD|O_NOFOLLOW_ANY,0,0,&vp,c->context);
 + if(!error){int closed=vnode_close(vp,FREAD,c->context);return closed?closed:EEXIST;}
-+ return error==ENOENT?0:error;
++ if(error!=ENOENT)printf("ZIYI G36 absent lookup errno%d path%s\n",error,e->path);return error==ENOENT?0:error;
 +}
 +static int av_snapshot(struct av_context*c,vnode_t vp,const struct g36_asset_entry*e,struct g36_asset_ledger*j){
 + struct vnode_attr before,after;int error=av_attrs(vp,&before,c->context);if(error)return error;
@@ -731,6 +731,21 @@
 + uint8_t hash[32];g36_sha_final(&digest,hash);error=av_attrs(vp,&after,c->context);if(error)return error;if(!av_same(&before,&after))return EBUSY;
 + memcpy(j->observed_sha,hash,32);j->observed_bytes=total;j->snapshot_valid=1;return 0;
 +}
++/* The pinned installed HFS image has /Applications CNID23 owned501:501,
++ * mode0755. Only the new app root named by the validated capsule may use
++ * that parent. New inodes still require uid0/gid0/mode/fileid/hash snapshots.
++ * Existing directories, permissions and contents are never changed. */
++static int av_newdir_parent_owner(const struct g36_asset_entry*e,const struct vnode_attr*a){
++ if(!e||!a||(a->va_mode&0022))return 0;
++ if(!a->va_uid)return 1;
++ if(e->kind!=G36_ASSET_DIR||a->va_uid!=501||a->va_gid!=501||
++    (a->va_mode&07777)!=0755||a->va_fileid!=23)return 0;
++ char expected[96]="/Applications/GPUBuddy-g36-";const char hex[]="0123456789abcdef";
++ size_t at=strlen(expected);
++ for(unsigned i=0;i<4;i++){expected[at++]=hex[av_receipt.asset_id[i]>>4];expected[at++]=hex[av_receipt.asset_id[i]&15];}
++ memcpy(expected+at,".app",5);
++ return !strcmp(e->path,expected);
++}
 +static int av_newdir(struct av_context*c,const struct g36_asset_entry*e,struct g36_asset_ledger*j){
 + struct nameidata nd;struct vnode_attr va;vnode_t vp=NULLVP,dvp=NULLVP;int error;
 + NDINIT(&nd,CREATE,OP_MKDIR,LOCKPARENT|NOCROSSMOUNT,UIO_SYSSPACE,(user_addr_t)e->path,c->context);
@@ -738,10 +753,14 @@
 + error=namei(&nd);if(error)return error;vp=nd.ni_vp;dvp=nd.ni_dvp;
 + if(vp){error=EEXIST;goto done;}
 + struct vnode_attr parent;error=av_attrs(dvp,&parent,c->context);if(error)goto done;
-+ if(!av_root(dvp,c->mount)||!vnode_isdir(dvp)||parent.va_uid||(parent.va_mode&0022)){error=EPERM;goto done;}
++ if(!av_root(dvp,c->mount)||!vnode_isdir(dvp)||!av_newdir_parent_owner(e,&parent)){
++  printf("ZIYI G36 mkdir parent refused uid%u gid%u mode%o cnid%llu\n",parent.va_uid,parent.va_gid,parent.va_mode,(unsigned long long)parent.va_fileid);
++  error=EPERM;goto done;
++ }
 + VATTR_INIT(&va);VATTR_SET(&va,va_type,VDIR);VATTR_SET(&va,va_mode,e->mode);VATTR_SET(&va,va_uid,0);VATTR_SET(&va,va_gid,0);
-+ error=vn_authorize_mkdir(dvp,&nd.ni_cnd,&va,c->context,NULL);if(error)goto done;
-+ error=vn_create(dvp,&vp,&nd,&va,0,0,NULL,c->context);if(error)goto done;j->created=1;
++ error=vn_authorize_mkdir(dvp,&nd.ni_cnd,&va,c->context,NULL);
++ if(error){printf("ZIYI G36 mkdir authorize errno%d uid%u gid%u mode%o cnid%llu\n",error,parent.va_uid,parent.va_gid,parent.va_mode,(unsigned long long)parent.va_fileid);goto done;}
++ error=vn_create(dvp,&vp,&nd,&va,0,0,NULL,c->context);if(error){printf("ZIYI G36 mkdir create errno%d\n",error);goto done;}j->created=1;
 + error=av_snapshot(c,vp,e,j);if(error)goto done;
 + error=VNOP_FSYNC(vp,MNT_WAIT,c->context);if(!error)error=VNOP_FSYNC(dvp,MNT_WAIT,c->context);
 +done:
@@ -808,7 +827,7 @@
 + unsigned enabled=0;if(!PE_parse_boot_argn("ziyi_assets",&enabled,sizeof(enabled))||enabled!=1)return ENOENT;
 + unsigned expected=0;if(!__atomic_compare_exchange_n(&av_running,&expected,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return EALREADY;
 + int error=av_run(0);if(!error){error=av_request.authorize(av_request.cookie);if(!error)error=av_request.publish(av_request.cookie,&av_receipt);}
-+ printf("ZIYI assets state=%u entry=%u created=%u verified=%u error=%d native=%u\n",av_receipt.state,av_receipt.entry,av_receipt.created,av_receipt.verified,error,av_receipt.native_error);
++ printf("ZIYI assets state=%u failed=%u entry=%u created=%u verified=%u error=%d native=%u\n",av_receipt.state,av_receipt.failed_state,av_receipt.entry,av_receipt.created,av_receipt.verified,error,av_receipt.native_error);
 + __atomic_store_n(&av_running,error?3:2,__ATOMIC_RELEASE);return error;
 +}
 +int ziyi_gpu_assets_rollback_before_init(void){

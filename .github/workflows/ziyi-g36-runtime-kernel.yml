@@ -303,6 +303,9 @@ jobs:
       - name: G36 actual mode2 observer join and handoff sanitizers
         run: python3 tools/ziyi-g36-runtime/backend-tests/run_join_model.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g36-observer-join
 
+      - name: G36 actual Applications parent ownership sanitizers
+        run: python3 tools/ziyi-g36-runtime/backend-tests/run_apps_parent.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g36-apps-parent
+
       - name: Build
         working-directory: dxb
         env:
