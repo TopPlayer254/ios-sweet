@@ -49,23 +49,30 @@ OSDefineMetaClassAndStructors(AGXAccelerator,IOAcceleratorES)
 namespace {
 AGXAccelerator *published;
 bool classInitializationAttempted;
+unsigned publicationStage,classStage,classPresent,classOwned;
+uint32_t publicationCode,classCode;
+int publicationRefused(unsigned stage,uint32_t code){publicationStage=stage;publicationCode=code;return 0;}
 int processPids[2];
 const OSMetaClass *findClass(const char *name){
  const OSSymbol*s=OSSymbol::withCString(name);if(!s)return nullptr;
  const OSMetaClass*m=OSMetaClass::getMetaClassWithName(s);s->release();return m;
 }
 bool initializeClasses(){
+ classStage=1;
  const char*names[]={"IOAccelerator","IOAcceleratorES","AGXDeviceUserClient","AGXAccelerator"};
  const OSMetaClass*expected[]={IOAccelerator::metaClass,IOAcceleratorES::metaClass,AGXDeviceUserClient::metaClass,AGXAccelerator::metaClass};
  unsigned present=0,owned=0;
  for(unsigned i=0;i<4;i++){const OSMetaClass*m=findClass(names[i]);if(m)++present;if(m==expected[i])++owned;}
- if(present)return present==4&&owned==4;
- if(classInitializationAttempted)return false;classInitializationAttempted=true;
- void*handle=OSMetaClass::preModLoad(g_kernel_kmod_info.name);if(!handle)return false;
- ziyi_runtime_service_static_init();
- if(OSMetaClass::postModLoad(handle)!=kOSReturnSuccess)return false;
- for(unsigned i=0;i<4;i++)if(findClass(names[i])!=expected[i])return false;
- return true;
+ classPresent=present;classOwned=owned;
+ if(present){classStage=2;return present==4&&owned==4;}
+ if(classInitializationAttempted){classStage=3;return false;}classInitializationAttempted=true;
+ classStage=4;void*handle=OSMetaClass::preModLoad(g_kernel_kmod_info.name);if(!handle)return false;
+ classStage=5;ziyi_runtime_service_static_init();
+ classStage=6;classCode=OSMetaClass::postModLoad(handle);if(classCode!=kOSReturnSuccess)return false;
+ classStage=7;classPresent=classOwned=0;
+ for(unsigned i=0;i<4;i++){const OSMetaClass*m=findClass(names[i]);if(m)++classPresent;if(m==expected[i])++classOwned;}
+ if(classPresent!=4||classOwned!=4)return false;
+ classStage=8;return true;
 }
 int admittedProcess(){
  char name[32]={};proc_selfname(name,sizeof(name));
@@ -148,15 +155,21 @@ extern "C" int ziyi_gpu_runtime_allow_client_open(void*object,uint32_t type){
  return client&&client->getProvider()==published&&client->admitted();
 }
 extern "C" int ziyi_gpu_runtime_publish(void){return 0;} /* Unversioned publication stays closed. */
+extern "C" void ziyi_gpu_runtime_print_publication_diagnostic(void){
+ IOLog("ZIYI G36 publisher stage=%u code=%08x class=%u ccode=%08x present=%u owned=%u\n",
+  publicationStage,publicationCode,classStage,classCode,classPresent,classOwned);
+}
 extern "C" int ziyi_gpu_runtime_publish_with_bundle(const char*basename){
- if(published||!ziyi_gpu_runtime_ready()||!validBundle(basename))return 0;
+ if(published||!ziyi_gpu_runtime_ready()||!validBundle(basename))return publicationRefused(1,kIOReturnNotReady);
  NativeAdrenoAbiDeviceInfo facts{};size_t bytes=sizeof(facts);
- if(ziyi_gpu_runtime_method(NativeAdrenoMethodGetDeviceInfo,nullptr,0,&facts,&bytes)!=kIOReturnSuccess||bytes!=sizeof(facts)||
-    facts.chip_id!=0x06060201||facts.flags!=NativeAdrenoDeviceClientIova)return 0;
- if(!initializeClasses())return 0;
- IOService*provider=IOService::getPlatform();if(!provider)return 0;
+ int result=ziyi_gpu_runtime_method(NativeAdrenoMethodGetDeviceInfo,nullptr,0,&facts,&bytes);
+ if(result!=kIOReturnSuccess)return publicationRefused(2,(uint32_t)result);
+ if(bytes!=sizeof(facts)||facts.chip_id!=0x06060201||facts.flags!=NativeAdrenoDeviceClientIova)return publicationRefused(3,kIOReturnBadArgument);
+ if(!initializeClasses())return publicationRefused(4,classCode);
+ IOService*provider=IOService::getPlatform();if(!provider)return publicationRefused(5,kIOReturnNotReady);
  AGXAccelerator*service=new AGXAccelerator;
- if(!service||!service->init()){if(service)service->release();return 0;}
+ if(!service)return publicationRefused(6,kIOReturnNoMemory);
+ if(!service->init()){service->release();return publicationRefused(7,kIOReturnNoResources);}
  service->setName("AGXAccelerator");
  if(!service->setProperty("MetalPluginName",basename)||
     !service->setProperty("MetalPluginClassName","NativeAdrenoMetalDevice")||
@@ -166,11 +179,11 @@ extern "C" int ziyi_gpu_runtime_publish_with_bundle(const char*basename){
     !service->setProperty("ZiyiCPUPageBytes",16384,32)||
     !service->setProperty("ZiyiGPUPageBytes",4096,32)||
     !service->setProperty("ZiyiNativeAdrenoABI",1,32)){
-  service->release();return 0;
+  service->release();return publicationRefused(8,kIOReturnNoResources);
  }
- if(!service->attach(provider)){service->release();return 0;}
- if(!service->start(provider)){service->detach(provider);service->release();return 0;}
- published=service;service->registerService();
+ if(!service->attach(provider)){service->release();return publicationRefused(9,kIOReturnNoResources);}
+ if(!service->start(provider)){service->detach(provider);service->release();return publicationRefused(10,kIOReturnNotReady);}
+ published=service;service->registerService();publicationStage=11;publicationCode=0;
  IOLog("ZIYI G36 real NativeAdreno runtime service published; Metal proof pending GPUBuddy\n");
  return 1;
 }

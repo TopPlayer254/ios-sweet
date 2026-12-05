@@ -306,6 +306,9 @@ jobs:
       - name: G36 actual Applications parent ownership sanitizers
         run: python3 tools/ziyi-g36-runtime/backend-tests/run_apps_parent.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g36-apps-parent
 
+      - name: G36 actual read-only reuse and publication-stage sanitizers
+        run: python3 tools/ziyi-g36-runtime/backend-tests/run_publish_reuse.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g36-publish-reuse
+
       - name: Build
         working-directory: dxb
         env:

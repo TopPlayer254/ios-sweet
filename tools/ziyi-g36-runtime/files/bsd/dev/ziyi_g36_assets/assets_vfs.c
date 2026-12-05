@@ -170,13 +170,51 @@ int ziyi_gpu_assets_register(const struct g36_asset_boot_request*r){
  av_request=*r;__atomic_store_n(&av_registered,2,__ATOMIC_RELEASE);return 0;
 }
 const struct g36_asset_receipt*ziyi_gpu_assets_receipt(void){return &av_receipt;}
+/* Only a completed preflight collision, with zero creates, may select
+ * read-only reuse. Partial/mismatched sets refuse; never repair or remove. */
+static int av_reuse_error(struct g36_asset_receipt*r,unsigned error,int native){
+ r->failed_state=r->state;r->state=G36_ASSET_REFUSED;r->error=error;r->native_error=(uint32_t)native;return(int)error;
+}
+static int av_verify_existing(struct av_context*c){
+ struct g36_asset_view v;struct g36_asset_receipt*r=&av_receipt;
+ int error=g36_assets_validate(av_request.blob,av_request.bytes,av_request.capsule_sha,&v);
+ if(error)return error;
+ /* Refuse to discard any current-boot creation/rollback journal. */
+ if(r->state!=G36_ASSET_REFUSED||r->failed_state!=G36_ASSET_PREFLIGHT||
+    r->error!=G36_ASSET_NATIVE||r->native_error!=EEXIST||r->created||r->verified||r->removed)return EINVAL;
+ for(unsigned i=0;i<G36_ASSET_MAX_ENTRIES;i++)if(r->journal[i].created||r->journal[i].snapshot_valid||r->journal[i].removed)return EINVAL;
+ bzero(r,sizeof(*r));r->state=G36_ASSET_VERIFYING;r->count=v.count;
+ memcpy(r->asset_id,v.asset_id,32);memcpy(r->capsule_sha,v.capsule_sha,32);
+ for(unsigned i=0;i<v.count;i++){
+  struct g36_asset_entry e;vnode_t vp=NULLVP;r->entry=i;
+  error=g36_assets_entry(&v,i,&e);if(error)return av_reuse_error(r,G36_ASSET_WIRE,error);
+  error=av_authorize(c,&v);if(error)return av_reuse_error(r,G36_ASSET_OWNER,error);
+  error=vnode_open(e.path,FREAD|O_NOFOLLOW_ANY,0,0,&vp,c->context);
+  if(error)return av_reuse_error(r,G36_ASSET_NATIVE,error);
+  error=av_snapshot(c,vp,&e,&r->journal[i]);
+  int closed=vnode_close(vp,FREAD,c->context);if(!error)error=closed;
+  if(error)return av_reuse_error(r,G36_ASSET_NATIVE,error);
+  if(!r->journal[i].snapshot_valid||!r->journal[i].fileid||r->journal[i].created||r->journal[i].removed||
+     r->journal[i].mode!=e.mode||r->journal[i].observed_bytes!=e.bytes||
+     memcmp(r->journal[i].observed_sha,e.sha,32))return av_reuse_error(r,G36_ASSET_JOURNAL,0);
+  r->verified++;
+ }
+ error=av_authorize(c,&v);if(error)return av_reuse_error(r,G36_ASSET_OWNER,error);
+ memcpy(r->plugin_name,v.plugin_name,sizeof(v.plugin_name));memcpy(r->bundle_basename,v.bundle_basename,sizeof(v.bundle_basename));memcpy(r->app_basename,v.app_basename,sizeof(v.app_basename));
+ r->state=G36_ASSET_REUSED;return 0;
+}
 static int av_run(int rollback){
  if(__atomic_load_n(&av_registered,__ATOMIC_ACQUIRE)!=2)return ENOENT;
  struct av_context context={.context=vfs_context_kernel(),.root=vfs_rootvnode()};if(!context.root)return ENOENT;context.mount=vnode_mount(context.root);
  struct g36_asset_io io={&context,av_authorize,av_absent,av_create,av_remove};int error;
  if(!av_root(context.root,context.mount)||vfs_isrdonly(context.mount)){error=EROFS;goto done;}
  if(rollback)error=g36_assets_rollback(av_request.blob,av_request.bytes,av_request.capsule_sha,&io,&av_receipt);
- else error=g36_assets_install(av_request.blob,av_request.bytes,av_request.capsule_sha,&io,&av_receipt);
+ else {
+  error=g36_assets_install(av_request.blob,av_request.bytes,av_request.capsule_sha,&io,&av_receipt);
+  if(error==G36_ASSET_NATIVE&&av_receipt.state==G36_ASSET_REFUSED&&
+     av_receipt.failed_state==G36_ASSET_PREFLIGHT&&av_receipt.native_error==EEXIST&&!av_receipt.created)
+   error=av_verify_existing(&context);
+ }
 done:
  vnode_put(context.root);bzero(av_read_buffer,sizeof(av_read_buffer));return error;
 }

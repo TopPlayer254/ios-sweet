@@ -419,7 +419,7 @@
 +}
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets.h
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,49 @@
 +/* SPDX-License-Identifier: MIT */
 +#pragma once
 +#include <stddef.h>
@@ -433,7 +433,8 @@
 +enum {G36_ASSET_OK=0,G36_ASSET_ARGUMENT,G36_ASSET_HASH,G36_ASSET_WIRE,G36_ASSET_PATH,
 + G36_ASSET_COLLISION,G36_ASSET_ORDER,G36_ASSET_NATIVE,G36_ASSET_OWNER,G36_ASSET_JOURNAL};
 +enum {G36_ASSET_NEW=0,G36_ASSET_VALIDATED,G36_ASSET_PREFLIGHT,G36_ASSET_INSTALLING,
-+ G36_ASSET_READY,G36_ASSET_ROLLING_BACK,G36_ASSET_ROLLED_BACK,G36_ASSET_REFUSED=15};
++ G36_ASSET_READY,G36_ASSET_ROLLING_BACK,G36_ASSET_ROLLED_BACK,
++ G36_ASSET_REUSED=7,G36_ASSET_VERIFYING=8,G36_ASSET_REFUSED=15};
 +struct g36_asset_entry {const char*path;const uint8_t*data;const uint8_t*sha;uint64_t bytes;uint32_t kind,mode;};
 +struct g36_asset_view {
 + const uint8_t*blob;size_t bytes;uint32_t count,flags;
@@ -470,7 +471,7 @@
 +int g36_assets_rollback(const void*,size_t,const uint8_t[32],const struct g36_asset_io*,struct g36_asset_receipt*);
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_adt.c
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,137 @@
 +/* SPDX-License-Identifier: MIT */
 +#include "assets_adt.h"
 +#include "sha256.h"
@@ -531,6 +532,7 @@
 +
 +extern int ziyi_gpu_runtime_ready(void);
 +extern int ziyi_gpu_runtime_publish_with_bundle(const char*);
++extern void ziyi_gpu_runtime_print_publication_diagnostic(void);
 +static struct g36_asset_delivery_policy delivery_policy;
 +static struct g36_asset_adt_receipt delivery_adt;
 +static unsigned delivery_started;
@@ -539,8 +541,10 @@
 + return delivery_policy.approve(delivery_policy.cookie,&delivery_policy);
 +}
 +static int delivery_publish(void*cookie,const struct g36_asset_receipt*r){
-+ if(delivery_authorize(cookie)||!r||r->state!=G36_ASSET_READY||r->error||
-+    r->verified!=r->count||!r->count||r->created!=r->count||
++ if(delivery_authorize(cookie)||!r||r->error||
++    !((r->state==G36_ASSET_READY&&r->created==r->count)||
++      (r->state==G36_ASSET_REUSED&&!r->created&&!r->removed))||
++    r->verified!=r->count||!r->count||
 +    memcmp(r->asset_id,delivery_policy.asset_id,32)||
 +    memcmp(r->capsule_sha,delivery_policy.capsule_sha,32))return EPERM;
 + /* Runtime independently checks NativeAdrenoMetal-g36- followed by exactly
@@ -603,7 +607,7 @@
 +  (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return assets_board_return("capsule-validate",error);
 + if(view.flags!=G36_ASSET_VERSIONED_MARKER)return assets_board_return("marker-policy",EPERM);
 + memcpy(delivery_policy.asset_id,view.asset_id,32);
-+ error=ziyi_gpu_assets_before_init();return assets_board_return("vfs-publish",error);
++ error=ziyi_gpu_assets_before_init();ziyi_gpu_runtime_print_publication_diagnostic();return assets_board_return("vfs-publish",error);
 +}
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_adt.h
@@ -640,7 +644,7 @@
 +int ziyi_gpu_assets_board_before_init(void);
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_vfs.c
-@@ -0,0 +1,194 @@
+@@ -0,0 +1,232 @@
 +/* SPDX-License-Identifier: MIT
 + * Journaled VFS only. No raw UFS/HFS write, flash, overwrite or configuration
 + * patch. Snapshot-invalid partial files remain retained for manual recovery. */
@@ -813,13 +817,51 @@
 + av_request=*r;__atomic_store_n(&av_registered,2,__ATOMIC_RELEASE);return 0;
 +}
 +const struct g36_asset_receipt*ziyi_gpu_assets_receipt(void){return &av_receipt;}
++/* Only a completed preflight collision, with zero creates, may select
++ * read-only reuse. Partial/mismatched sets refuse; never repair or remove. */
++static int av_reuse_error(struct g36_asset_receipt*r,unsigned error,int native){
++ r->failed_state=r->state;r->state=G36_ASSET_REFUSED;r->error=error;r->native_error=(uint32_t)native;return(int)error;
++}
++static int av_verify_existing(struct av_context*c){
++ struct g36_asset_view v;struct g36_asset_receipt*r=&av_receipt;
++ int error=g36_assets_validate(av_request.blob,av_request.bytes,av_request.capsule_sha,&v);
++ if(error)return error;
++ /* Refuse to discard any current-boot creation/rollback journal. */
++ if(r->state!=G36_ASSET_REFUSED||r->failed_state!=G36_ASSET_PREFLIGHT||
++    r->error!=G36_ASSET_NATIVE||r->native_error!=EEXIST||r->created||r->verified||r->removed)return EINVAL;
++ for(unsigned i=0;i<G36_ASSET_MAX_ENTRIES;i++)if(r->journal[i].created||r->journal[i].snapshot_valid||r->journal[i].removed)return EINVAL;
++ bzero(r,sizeof(*r));r->state=G36_ASSET_VERIFYING;r->count=v.count;
++ memcpy(r->asset_id,v.asset_id,32);memcpy(r->capsule_sha,v.capsule_sha,32);
++ for(unsigned i=0;i<v.count;i++){
++  struct g36_asset_entry e;vnode_t vp=NULLVP;r->entry=i;
++  error=g36_assets_entry(&v,i,&e);if(error)return av_reuse_error(r,G36_ASSET_WIRE,error);
++  error=av_authorize(c,&v);if(error)return av_reuse_error(r,G36_ASSET_OWNER,error);
++  error=vnode_open(e.path,FREAD|O_NOFOLLOW_ANY,0,0,&vp,c->context);
++  if(error)return av_reuse_error(r,G36_ASSET_NATIVE,error);
++  error=av_snapshot(c,vp,&e,&r->journal[i]);
++  int closed=vnode_close(vp,FREAD,c->context);if(!error)error=closed;
++  if(error)return av_reuse_error(r,G36_ASSET_NATIVE,error);
++  if(!r->journal[i].snapshot_valid||!r->journal[i].fileid||r->journal[i].created||r->journal[i].removed||
++     r->journal[i].mode!=e.mode||r->journal[i].observed_bytes!=e.bytes||
++     memcmp(r->journal[i].observed_sha,e.sha,32))return av_reuse_error(r,G36_ASSET_JOURNAL,0);
++  r->verified++;
++ }
++ error=av_authorize(c,&v);if(error)return av_reuse_error(r,G36_ASSET_OWNER,error);
++ memcpy(r->plugin_name,v.plugin_name,sizeof(v.plugin_name));memcpy(r->bundle_basename,v.bundle_basename,sizeof(v.bundle_basename));memcpy(r->app_basename,v.app_basename,sizeof(v.app_basename));
++ r->state=G36_ASSET_REUSED;return 0;
++}
 +static int av_run(int rollback){
 + if(__atomic_load_n(&av_registered,__ATOMIC_ACQUIRE)!=2)return ENOENT;
 + struct av_context context={.context=vfs_context_kernel(),.root=vfs_rootvnode()};if(!context.root)return ENOENT;context.mount=vnode_mount(context.root);
 + struct g36_asset_io io={&context,av_authorize,av_absent,av_create,av_remove};int error;
 + if(!av_root(context.root,context.mount)||vfs_isrdonly(context.mount)){error=EROFS;goto done;}
 + if(rollback)error=g36_assets_rollback(av_request.blob,av_request.bytes,av_request.capsule_sha,&io,&av_receipt);
-+ else error=g36_assets_install(av_request.blob,av_request.bytes,av_request.capsule_sha,&io,&av_receipt);
++ else {
++  error=g36_assets_install(av_request.blob,av_request.bytes,av_request.capsule_sha,&io,&av_receipt);
++  if(error==G36_ASSET_NATIVE&&av_receipt.state==G36_ASSET_REFUSED&&
++     av_receipt.failed_state==G36_ASSET_PREFLIGHT&&av_receipt.native_error==EEXIST&&!av_receipt.created)
++   error=av_verify_existing(&context);
++ }
 +done:
 + vnode_put(context.root);bzero(av_read_buffer,sizeof(av_read_buffer));return error;
 +}
@@ -7080,7 +7122,7 @@
 +#endif
 --- /dev/null
 +++ b/iokit/Kernel/ZiyiRuntimeService.cpp
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,189 @@
 +/* SPDX-License-Identifier: GPL-2.0-only
 + * Source-defined discovery ancestry for the real Ziyi NativeAdreno ABI.
 + * No Apple private vtable/class size declaration is imported or guessed.
@@ -7132,23 +7174,30 @@
 +namespace {
 +AGXAccelerator *published;
 +bool classInitializationAttempted;
++unsigned publicationStage,classStage,classPresent,classOwned;
++uint32_t publicationCode,classCode;
++int publicationRefused(unsigned stage,uint32_t code){publicationStage=stage;publicationCode=code;return 0;}
 +int processPids[2];
 +const OSMetaClass *findClass(const char *name){
 + const OSSymbol*s=OSSymbol::withCString(name);if(!s)return nullptr;
 + const OSMetaClass*m=OSMetaClass::getMetaClassWithName(s);s->release();return m;
 +}
 +bool initializeClasses(){
++ classStage=1;
 + const char*names[]={"IOAccelerator","IOAcceleratorES","AGXDeviceUserClient","AGXAccelerator"};
 + const OSMetaClass*expected[]={IOAccelerator::metaClass,IOAcceleratorES::metaClass,AGXDeviceUserClient::metaClass,AGXAccelerator::metaClass};
 + unsigned present=0,owned=0;
 + for(unsigned i=0;i<4;i++){const OSMetaClass*m=findClass(names[i]);if(m)++present;if(m==expected[i])++owned;}
-+ if(present)return present==4&&owned==4;
-+ if(classInitializationAttempted)return false;classInitializationAttempted=true;
-+ void*handle=OSMetaClass::preModLoad(g_kernel_kmod_info.name);if(!handle)return false;
-+ ziyi_runtime_service_static_init();
-+ if(OSMetaClass::postModLoad(handle)!=kOSReturnSuccess)return false;
-+ for(unsigned i=0;i<4;i++)if(findClass(names[i])!=expected[i])return false;
-+ return true;
++ classPresent=present;classOwned=owned;
++ if(present){classStage=2;return present==4&&owned==4;}
++ if(classInitializationAttempted){classStage=3;return false;}classInitializationAttempted=true;
++ classStage=4;void*handle=OSMetaClass::preModLoad(g_kernel_kmod_info.name);if(!handle)return false;
++ classStage=5;ziyi_runtime_service_static_init();
++ classStage=6;classCode=OSMetaClass::postModLoad(handle);if(classCode!=kOSReturnSuccess)return false;
++ classStage=7;classPresent=classOwned=0;
++ for(unsigned i=0;i<4;i++){const OSMetaClass*m=findClass(names[i]);if(m)++classPresent;if(m==expected[i])++classOwned;}
++ if(classPresent!=4||classOwned!=4)return false;
++ classStage=8;return true;
 +}
 +int admittedProcess(){
 + char name[32]={};proc_selfname(name,sizeof(name));
@@ -7231,15 +7280,21 @@
 + return client&&client->getProvider()==published&&client->admitted();
 +}
 +extern "C" int ziyi_gpu_runtime_publish(void){return 0;} /* Unversioned publication stays closed. */
++extern "C" void ziyi_gpu_runtime_print_publication_diagnostic(void){
++ IOLog("ZIYI G36 publisher stage=%u code=%08x class=%u ccode=%08x present=%u owned=%u\n",
++  publicationStage,publicationCode,classStage,classCode,classPresent,classOwned);
++}
 +extern "C" int ziyi_gpu_runtime_publish_with_bundle(const char*basename){
-+ if(published||!ziyi_gpu_runtime_ready()||!validBundle(basename))return 0;
++ if(published||!ziyi_gpu_runtime_ready()||!validBundle(basename))return publicationRefused(1,kIOReturnNotReady);
 + NativeAdrenoAbiDeviceInfo facts{};size_t bytes=sizeof(facts);
-+ if(ziyi_gpu_runtime_method(NativeAdrenoMethodGetDeviceInfo,nullptr,0,&facts,&bytes)!=kIOReturnSuccess||bytes!=sizeof(facts)||
-+    facts.chip_id!=0x06060201||facts.flags!=NativeAdrenoDeviceClientIova)return 0;
-+ if(!initializeClasses())return 0;
-+ IOService*provider=IOService::getPlatform();if(!provider)return 0;
++ int result=ziyi_gpu_runtime_method(NativeAdrenoMethodGetDeviceInfo,nullptr,0,&facts,&bytes);
++ if(result!=kIOReturnSuccess)return publicationRefused(2,(uint32_t)result);
++ if(bytes!=sizeof(facts)||facts.chip_id!=0x06060201||facts.flags!=NativeAdrenoDeviceClientIova)return publicationRefused(3,kIOReturnBadArgument);
++ if(!initializeClasses())return publicationRefused(4,classCode);
++ IOService*provider=IOService::getPlatform();if(!provider)return publicationRefused(5,kIOReturnNotReady);
 + AGXAccelerator*service=new AGXAccelerator;
-+ if(!service||!service->init()){if(service)service->release();return 0;}
++ if(!service)return publicationRefused(6,kIOReturnNoMemory);
++ if(!service->init()){service->release();return publicationRefused(7,kIOReturnNoResources);}
 + service->setName("AGXAccelerator");
 + if(!service->setProperty("MetalPluginName",basename)||
 +    !service->setProperty("MetalPluginClassName","NativeAdrenoMetalDevice")||
@@ -7249,11 +7304,11 @@
 +    !service->setProperty("ZiyiCPUPageBytes",16384,32)||
 +    !service->setProperty("ZiyiGPUPageBytes",4096,32)||
 +    !service->setProperty("ZiyiNativeAdrenoABI",1,32)){
-+  service->release();return 0;
++  service->release();return publicationRefused(8,kIOReturnNoResources);
 + }
-+ if(!service->attach(provider)){service->release();return 0;}
-+ if(!service->start(provider)){service->detach(provider);service->release();return 0;}
-+ published=service;service->registerService();
++ if(!service->attach(provider)){service->release();return publicationRefused(9,kIOReturnNoResources);}
++ if(!service->start(provider)){service->detach(provider);service->release();return publicationRefused(10,kIOReturnNotReady);}
++ published=service;service->registerService();publicationStage=11;publicationCode=0;
 + IOLog("ZIYI G36 real NativeAdreno runtime service published; Metal proof pending GPUBuddy\n");
 + return 1;
 +}

@@ -58,6 +58,7 @@ int ziyi_gpu_assets_register_adt(const struct g36_asset_boot_request*policy,stru
 
 extern int ziyi_gpu_runtime_ready(void);
 extern int ziyi_gpu_runtime_publish_with_bundle(const char*);
+extern void ziyi_gpu_runtime_print_publication_diagnostic(void);
 static struct g36_asset_delivery_policy delivery_policy;
 static struct g36_asset_adt_receipt delivery_adt;
 static unsigned delivery_started;
@@ -66,8 +67,10 @@ static int delivery_authorize(void*cookie){
  return delivery_policy.approve(delivery_policy.cookie,&delivery_policy);
 }
 static int delivery_publish(void*cookie,const struct g36_asset_receipt*r){
- if(delivery_authorize(cookie)||!r||r->state!=G36_ASSET_READY||r->error||
-    r->verified!=r->count||!r->count||r->created!=r->count||
+ if(delivery_authorize(cookie)||!r||r->error||
+    !((r->state==G36_ASSET_READY&&r->created==r->count)||
+      (r->state==G36_ASSET_REUSED&&!r->created&&!r->removed))||
+    r->verified!=r->count||!r->count||
     memcmp(r->asset_id,delivery_policy.asset_id,32)||
     memcmp(r->capsule_sha,delivery_policy.capsule_sha,32))return EPERM;
  /* Runtime independently checks NativeAdrenoMetal-g36- followed by exactly
@@ -130,5 +133,5 @@ int ziyi_gpu_assets_board_before_init(void){
   (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return assets_board_return("capsule-validate",error);
  if(view.flags!=G36_ASSET_VERSIONED_MARKER)return assets_board_return("marker-policy",EPERM);
  memcpy(delivery_policy.asset_id,view.asset_id,32);
- error=ziyi_gpu_assets_before_init();return assets_board_return("vfs-publish",error);
+ error=ziyi_gpu_assets_before_init();ziyi_gpu_runtime_print_publication_diagnostic();return assets_board_return("vfs-publish",error);
 }

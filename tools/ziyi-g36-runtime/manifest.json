@@ -363,8 +363,8 @@
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "2eb0d07e0cfcbcd7ab9a428119dd5437b4a0d077f4afcc822cb8e95e789e129e",
-      "bytes": 8693
+      "afterSHA256": "d80f7c6371d6de9d6cc0a010f8a01682522e76914352455942ffb073f5dec613",
+      "bytes": 9885
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -426,15 +426,15 @@
       "path": "bsd/dev/ziyi_g36_assets/assets.h",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "7adc987b500772132c866e1205e32c97e211cb775c370ffeb37073a19d897ab6",
-      "bytes": 2632
+      "afterSHA256": "f6221b1d2b3723c4b06aa36f47853b4e771fa4f515e4abce29f531f2d6ff27bb",
+      "bytes": 2675
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_vfs.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "8673ba708f8ab7a0e227ef8e7688c37262357c08ffd3da786ddbe33caab1770d",
-      "bytes": 13259
+      "afterSHA256": "63dbbf5ca06711b601e34a073f2c27702c309d56315fdb148f5a54b30576b024",
+      "bytes": 15773
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_vfs.h",
@@ -447,8 +447,8 @@
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "691a4035c8e3dc9101199d38bcc30f0a8853027ea57c22d757eda026b1d8e07f",
-      "bytes": 9341
+      "afterSHA256": "5873380e8aecee675770381fe529853b2323eff3444f491c9c29338f6081836a",
+      "bytes": 9527
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.h",
@@ -632,7 +632,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "5ffd5bf2aeb518c7cc6f54d774cba39849c70268c059d206c778fc61ecf2450f",
+  "patchSHA256": "439a78f0f4dfa3754f9241d7278ad0ff2d5a41f73d2aba91fc5946f122a7110a",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -660,10 +660,10 @@
   "nativeRuntimeProven": false,
   "integrationInputs": [
     {
-      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-apps-parent-stage-v1\\source-manifest.json",
-      "sha256": "fa40f15b73cb6a76be82062b545bfe6c6ee6cf22c0e264587fe4b686d5aec655",
-      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-apps-parent-stage-v1\\files"
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-publish-reuse-stage-v1\\source-manifest.json",
+      "sha256": "bb05d19106c0de8d1b6ff069ac83e7f8fc4a33828bb6daa5e100fd634d272351",
+      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-publish-reuse-stage-v1\\files"
     }
   ],
-  "publicationParent": "9fd1edf8de7f2b49a7a740b9f0db7a4a2f186608"
+  "publicationParent": "0fc2e6129d2f5f9111d53fc1093fbde7d3d302b1"
 }
