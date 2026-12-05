@@ -22,7 +22,9 @@ def main():
 #include <errno.h>
 #include <fcntl.h>
 #define CHECK(x) do{if(!(x))abort();}while(0)
+#ifndef FREAD
 #define FREAD 1
+#endif
 #ifndef O_NOFOLLOW_ANY
 #define O_NOFOLLOW_ANY 0x40000000
 #endif
