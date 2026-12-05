@@ -398,15 +398,15 @@
       "path": "bsd/dev/ziyi_g24_native.inc",
       "new": false,
       "beforeSHA256": "b4622ee8111332f2bc2296322aef96bb71926fc59b710834090e78249e65e068",
-      "afterSHA256": "9bdb6c264b9a8b39c090fa4b192be12119d653f5299ef70c6d4d1d1e889206a8",
-      "bytes": 427398
+      "afterSHA256": "8183aad022617abebce49b5ddf37b7e8bd078e3b0d4444847b3bba81ab3d81b8",
+      "bytes": 428681
     },
     {
       "path": "bsd/dev/ziyi_gpu_probe.c",
       "new": false,
       "beforeSHA256": "0cb47a155b5f4c4613719949c9b84c1e54020a169093accbf7dbdcaeace0cab1",
-      "afterSHA256": "f5947fe8a7fe2504efb59bc955a86faa7b89bedf9808c450a6b2167191cd8650",
-      "bytes": 31527
+      "afterSHA256": "4745c1f99dc00b39a19c4e70b5245af5aaa14b08bd4001ed113ea9a4dd8e06b6",
+      "bytes": 31922
     },
     {
       "path": "iokit/Kernel/IOUserClient.cpp",
@@ -447,8 +447,8 @@
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "8e5f6316a21b029abfe662b1d541edd6462d50929d3920e9c117206b59bcfab1",
-      "bytes": 8117
+      "afterSHA256": "691a4035c8e3dc9101199d38bcc30f0a8853027ea57c22d757eda026b1d8e07f",
+      "bytes": 9341
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.h",
@@ -475,8 +475,8 @@
       "path": "bsd/kern/bsd_init.c",
       "new": false,
       "beforeSHA256": "b59e08c09bed6030f8d9468ae777c09a7532162a3b5c0fb9ac77848833c83bd3",
-      "afterSHA256": "908d9a73c9d8a40248d0c1207f8b24452af8412542e9e66011bb5b7c309cc980",
-      "bytes": 44432
+      "afterSHA256": "ab0c975091dfbd1c9b3f1719e7b4ee1922bb02422e7955425c88180db8a4efa1",
+      "bytes": 44553
     },
     {
       "path": "bsd/conf/files.arm64",
@@ -505,6 +505,13 @@
       "beforeSHA256": "b4f636210e6cdd0f6eda8de368a5ab64de52a6eb6d9fc329a562c907cf4543f2",
       "afterSHA256": "e813ff892b3c000dde52b50181931c2ab5d72321839babcda6cd33d82db9c4a1",
       "bytes": 28580
+    },
+    {
+      "path": "bsd/dev/ziyi_g23_native.inc",
+      "new": false,
+      "beforeSHA256": "dc01b12e72545fcea573b071023d8ea1fcb1321298dfc293fcb551a1be9681c0",
+      "afterSHA256": "6ff0dd1a612099ee1e359b098e85f78d99fdde8b547356211f5936c79c8dd050",
+      "bytes": 6223
     }
   ],
   "baselineSourcePins": {
@@ -625,7 +632,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "a9332f92c8041198c7861050cd9238437140ad7d7ea10acd9e85f4615373361d",
+  "patchSHA256": "cbd69001a9421568032d0aa945f154a48ce15c64ebd8627d3f71a4bc7b62c70b",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -646,9 +653,22 @@
     "bsd/dev/ziyi_g36_assets/assets_adt.c",
     "bsd/dev/ziyi_g36_assets/sha256.c"
   ],
-  "bootHook": "#if SWEET\n\t/* G36 create-only asset delivery precedes the original PID1 exec. */\n\textern int ziyi_gpu_assets_board_before_init(void);\n\t(void)ziyi_gpu_assets_board_before_init();\n#endif\n\n",
+  "bootHook": "#if SWEET\n\t/* G36 create-only asset delivery precedes the original PID1 exec. */\n\textern int ziyi_gpu_assets_board_before_init(void);\n\tint ziyi_assets_error = ziyi_gpu_assets_board_before_init();\n\tprintf(\"ZIYI G36 assets caller return error=%d; continuing original init exec\\n\", ziyi_assets_error);\n#endif\n\n",
   "inverseByteExact": true,
   "twoRestoresVerified": true,
   "phoneOperated": false,
-  "nativeRuntimeProven": false
+  "nativeRuntimeProven": false,
+  "integrationInputs": [
+    {
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-runtime-investigation-v1\\source-manifest-v2.json",
+      "sha256": "5cc93897b4d22870efda4159b9f133cebe7da426a9ba1d8f8d1ef0134ab918fe",
+      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-runtime-investigation-v1\\files-v2"
+    },
+    {
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-receiver-instrumentation-v1\\source-manifest.json",
+      "sha256": "65faf187df26b9dafe592d1afb029d0951359d56426246c5ffda3c9ad8d21331",
+      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-receiver-instrumentation-v1\\after"
+    }
+  ],
+  "publicationParent": "d8cf83add5854afbdece673cdd9047f4143def84"
 }

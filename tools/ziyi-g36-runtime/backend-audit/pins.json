@@ -238,15 +238,19 @@
     },
     {
       "path": "bsd/dev/ziyi_g24_native.inc",
-      "sha256": "9bdb6c264b9a8b39c090fa4b192be12119d653f5299ef70c6d4d1d1e889206a8"
+      "sha256": "8183aad022617abebce49b5ddf37b7e8bd078e3b0d4444847b3bba81ab3d81b8"
     },
     {
       "path": "bsd/dev/ziyi_gpu_probe.c",
-      "sha256": "f5947fe8a7fe2504efb59bc955a86faa7b89bedf9808c450a6b2167191cd8650"
+      "sha256": "4745c1f99dc00b39a19c4e70b5245af5aaa14b08bd4001ed113ea9a4dd8e06b6"
     },
     {
       "path": "iokit/Kernel/IOUserClient.cpp",
       "sha256": "50769b79594a357157a3adcd53ee8ddd108c3e7295af3c3889023d4a0767eba8"
+    },
+    {
+      "path": "bsd/dev/ziyi_g23_native.inc",
+      "sha256": "6ff0dd1a612099ee1e359b098e85f78d99fdde8b547356211f5936c79c8dd050"
     }
   ]
 }

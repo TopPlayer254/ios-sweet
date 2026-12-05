@@ -357,11 +357,12 @@ unsigned delay_seconds=60;int pid=0;
  zg_sleep(5000);printf("ZIYI GPU probe SpringBoard pid%d alive; starting in-system qualification\n",pid);
  }
  if(!zg_kernel_context(zg_el(),zg_sctlr(),zg_frequency())||!zg_adt_check(&zg,1)){
-  printf("ZIYI GPU probe ADT STOP status%u property%u mode%u available%u observed%u; no MMIO\n",zg.adt.status,zg.adt.property,zg.adt.mode,zg.adt.available,zg.adt.observed);goto done;
+  printf("ZIYI GPU probe ADT STOP status%u property%u mode%u available%u observed%u; no MMIO\n",zg.adt.status,zg.adt.property,zg.adt.mode,zg.adt.available,zg.adt.observed);g36_runtime_fail(G36_FAIL_CONTEXT_ADT,zg.adt.status);goto done;
  }
  printf("ZIYI GPU ADT binding mode%u available%u observed%u snapshots%u; board-bound, no fabricated lockdown\n",zg.adt.mode,zg.adt.available,zg.adt.observed,zg.adt.passes);
- (void)ziyi_gpu_startup_prepare(&zg);
- if(!zg_adt_check(&zg,0)||!zg_map_all(&zg)){printf("ZIYI GPU probe: mapping failed; no transaction\n");goto unmap;}
+ int startup_ok=ziyi_gpu_startup_prepare(&zg);
+ if(g36_runtime_mode()&&!startup_ok){g36_runtime_fail(G36_FAIL_STARTUP,g23.record.error);goto done;}
+ if(!zg_adt_check(&zg,0)||!zg_map_all(&zg)){printf("ZIYI GPU probe: mapping failed; no transaction\n");g36_runtime_fail(G36_FAIL_MAPPING,1);goto unmap;}
  printf("ZIYI GPU probe: XNU EL1/MMU/cache ON; mappedDeviceRO + guarded clockRW pages=%u\n",zg.rw_count);
  zg.clocks.opaque|=G7C_PLATFORM_SCOPE; /* validated exact board-bound ADT snapshot; no claim of Apple lockdown */
  struct g7c_io io={&zg,zg_read_clock,zg_write_clock,zg_delay,zg_ticks,zg_phase,zg_qualified};
@@ -376,13 +377,13 @@ unsigned delay_seconds=60;int pid=0;
  }
  printf("ZIYI GPU probe done: opt-in FW100 transaction resets/restores; no persistent GPU or acceleration\n");
 unmap:if(!zg_adt_check(&zg,0))printf("ZIYI GPU ADT changed after probe; status%u property%u\n",zg.adt.status,zg.adt.property);if(zg.firmware.record.retain_allocations||zg.lease||zg.hfi_memory.va){printf("ZIYI GMU retain owned IO maps/private pages and CX; cleanup incomplete\n");}else zg_unmap_all(&zg);
-done:thread_terminate(current_thread());
+done:g36_runtime_fail(G36_FAIL_WORKER_EXIT,zg.clocks.error);thread_terminate(current_thread());
 }
 void ziyi_gpu_probe_start(void){
- uint32_t enabled=0;if(!PE_parse_boot_argn("ziyi_gpu_probe",&enabled,sizeof(enabled))||enabled!=1)return;
+ uint32_t enabled=0;if(!PE_parse_boot_argn("ziyi_gpu_probe",&enabled,sizeof(enabled))||enabled!=1){g36_runtime_fail(G36_FAIL_DISABLED,1);return;}
  uint32_t expected=0;if(!__atomic_compare_exchange_n(&zg_started,&expected,1,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
  thread_t worker=THREAD_NULL;kern_return_t kr=kernel_thread_start(zg_worker,NULL,&worker);
- if(kr!=KERN_SUCCESS){printf("ZIYI GPU probe: cannot create worker %d\n",kr);return;}thread_deallocate(worker);
+ if(kr!=KERN_SUCCESS){printf("ZIYI GPU probe: cannot create worker %d\n",kr);g36_runtime_fail(G36_FAIL_WORKER_CREATE,(unsigned)kr);return;}thread_deallocate(worker);
 }
 
 /* Boot-only diagnostic. No root mount, launchd, network or Apple userspace.
@@ -395,6 +396,7 @@ __attribute__((noinline)) static int ziyi_gpu_runtime_wait_for_boot(void){
   if(state){printf("ZIYI G36 BSD resume runtime%u; software fallback remains available\n",state>0);return 0;}
   zg_sleep(50);
  }
+ g36_runtime_fail(G36_FAIL_BOOT_TIMEOUT,600);
  printf("ZIYI G36 runtime boot wait expired; BSD resumes without Metal activation\n");return 0;
 }
 int ziyi_gpu_preuser_start(void){

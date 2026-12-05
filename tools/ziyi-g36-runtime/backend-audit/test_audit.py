@@ -19,7 +19,7 @@ class AuditTests(unittest.TestCase):
                 name = Path(row['path']).name
                 src = P.parent/'files'/row['path']
                 out = xnu/row['path']; out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(src.read_bytes())
-            self.assertEqual(len(a.source_checks(xnu, pin)), 59)
+            self.assertEqual(len(a.source_checks(xnu, pin)), 60)
             victim = xnu/'iokit/Kernel/ZiyiRuntimeCore.c'
             victim.write_bytes(victim.read_bytes()+b'\n')
             with self.assertRaisesRegex(ValueError, 'Source mismatch'):

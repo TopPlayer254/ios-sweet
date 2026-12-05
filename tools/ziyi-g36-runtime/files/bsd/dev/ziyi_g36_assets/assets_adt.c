@@ -12,7 +12,7 @@
 #include <sys/mount.h>
 extern uint64_t kvtophys(vm_offset_t);
 static int adt_fail(struct g36_asset_adt_receipt*r,unsigned error){r->error=error;return(int)error;}
-int ziyi_gpu_assets_register_adt(const struct g36_asset_boot_request*policy,struct g36_asset_adt_receipt*r){
+static int assets_register_adt_impl(const struct g36_asset_boot_request*policy,struct g36_asset_adt_receipt*r){
  if(!policy||!r||!policy->authorize||!policy->publish)return G36_ASSET_ADT_ARGUMENT;
  bzero(r,sizeof(*r));r->stage=1;
  DTEntry map=NULL,chosen=NULL;const void*range=NULL,*length=NULL,*sha=NULL;unsigned n=0;
@@ -42,6 +42,18 @@ int ziyi_gpu_assets_register_adt(const struct g36_asset_boot_request*policy,stru
  g36_sha256(blob,(size_t)r->bytes,r->observed_sha);if(memcmp(r->observed_sha,r->expected_sha,32))return adt_fail(r,G36_ASSET_ADT_HASH);r->stage=4;
  struct g36_asset_boot_request request=*policy;request.blob=blob;request.bytes=(size_t)r->bytes;memcpy(request.capsule_sha,r->expected_sha,32);
  if(ziyi_gpu_assets_register(&request))return adt_fail(r,G36_ASSET_ADT_REGISTER);r->stage=5;return 0;
+}
+
+
+/* Always report the ADT receiver terminal result, including pre-VFS refusal.
+ * This is diagnostic output only; the implementation and all guards remain. */
+int ziyi_gpu_assets_register_adt(const struct g36_asset_boot_request*policy,struct g36_asset_adt_receipt*r){
+ printf("ZIYI G36 assets ADT enter\n");
+ int error=assets_register_adt_impl(policy,r);
+ printf("ZIYI G36 assets ADT return stage=%u error=%d adt_error=%u\n",
+  (policy&&r&&policy->authorize&&policy->publish)?r->stage:0,error,
+  (policy&&r&&policy->authorize&&policy->publish)?r->error:0);
+ return error;
 }
 
 extern int ziyi_gpu_runtime_ready(void);
@@ -91,26 +103,32 @@ static int board_approve(void*cookie,const struct g36_asset_delivery_policy*p){
  uint8_t rollback=0;for(unsigned i=0;i<32;i++)rollback|=p->rollback_evidence_sha[i];
  return rollback?0:EPERM;
 }
+/* Labels identify the terminal gate; errors retain their original errno. */
+static int assets_board_return(const char*stage,int error){
+ printf("ZIYI G36 assets board return stage=%s error=%d\n",stage,error);
+ return error;
+}
 int ziyi_gpu_assets_board_before_init(void){
- unsigned expected=0;if(!__atomic_compare_exchange_n(&delivery_started,&expected,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return EALREADY;
+ printf("ZIYI G36 assets board enter runtime_ready=%u\n",ziyi_gpu_runtime_ready()!=0);
+ unsigned expected=0;if(!__atomic_compare_exchange_n(&delivery_started,&expected,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return assets_board_return("once",EALREADY);
  DTEntry chosen=NULL;const void*sha=NULL;unsigned n=0;
- if(SecureDTLookupEntry(NULL,"/chosen",&chosen)!=kSuccess)return ENOENT;
- if(SecureDTGetProperty(chosen,"ZiyiGPUAssetsSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return EINVAL;
+ if(SecureDTLookupEntry(NULL,"/chosen",&chosen)!=kSuccess)return assets_board_return("chosen",ENOENT);
+ if(SecureDTGetProperty(chosen,"ZiyiGPUAssetsSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return assets_board_return("capsule-property",EINVAL);
  memcpy(delivery_policy.capsule_sha,sha,32);
- if(SecureDTGetProperty(chosen,"ZiyiGPURollbackSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return EINVAL;
+ if(SecureDTGetProperty(chosen,"ZiyiGPURollbackSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return assets_board_return("rollback-property",EINVAL);
  memcpy(delivery_policy.rollback_evidence_sha,sha,32);
  delivery_policy.cookie=&delivery_adt;delivery_policy.approve=board_approve;
- int error=delivery_authorize(&delivery_policy);if(error)return error;
+ int error=delivery_authorize(&delivery_policy);if(error)return assets_board_return("authorize",error);
  struct g36_asset_boot_request request={0};request.cookie=&delivery_policy;
  request.authorize=delivery_authorize;request.publish=delivery_publish;
  memcpy(request.capsule_sha,delivery_policy.capsule_sha,32);
  memcpy(request.rollback_evidence_sha,delivery_policy.rollback_evidence_sha,32);
- error=ziyi_gpu_assets_register_adt(&request,&delivery_adt);if(error)return error;
+ error=ziyi_gpu_assets_register_adt(&request,&delivery_adt);if(error)return assets_board_return("adt-register",error);
  memcpy(delivery_adt.rollback_evidence_sha,delivery_policy.rollback_evidence_sha,32);
  struct g36_asset_view view;
  error=g36_assets_validate((const void*)ml_static_ptovirt((vm_offset_t)delivery_adt.physical),
-  (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return error;
- if(view.flags!=G36_ASSET_VERSIONED_MARKER)return EPERM;
+  (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return assets_board_return("capsule-validate",error);
+ if(view.flags!=G36_ASSET_VERSIONED_MARKER)return assets_board_return("marker-policy",EPERM);
  memcpy(delivery_policy.asset_id,view.asset_id,32);
- return ziyi_gpu_assets_before_init();
+ error=ziyi_gpu_assets_before_init();return assets_board_return("vfs-publish",error);
 }

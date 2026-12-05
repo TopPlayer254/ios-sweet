@@ -21,6 +21,21 @@ static unsigned g36_reserve_failed,g36_handoff_failed,g36_transferred;
 __attribute__((noinline)) static int g36_runtime_mode(void){
  unsigned mode=0;return PE_parse_boot_argn("ziyi_gpu_preuser",&mode,sizeof(mode))&&mode==2;
 }
+/* First terminal failure is immutable; one release publishes stage+error.
+ * Software fallback releases BSD only: all existing borrower parking stays. */
+enum { G36_FAIL_CONTEXT_ADT=1,G36_FAIL_STARTUP=2,G36_FAIL_MAPPING=3,
+ G36_FAIL_WORKER_EXIT=4,G36_FAIL_WORKER_CREATE=5,G36_FAIL_DISABLED=6,
+ G36_FAIL_RESERVE_GUARD=7,G36_FAIL_RESERVE=8,G36_FAIL_OBSERVER=9,
+ G36_FAIL_HANDOFF_GUARD=10,G36_FAIL_HANDOFF=11,G36_FAIL_DEVICE_FACTS=12,
+ G36_FAIL_BOOT_TIMEOUT=13 };
+static uint64_t g36_terminal_failure;
+static int g36_runtime_fail(unsigned stage,unsigned error){
+ if(!g36_runtime_mode())return 0;
+ uint64_t expected=0,value=((uint64_t)stage<<32)|error;
+ if(__atomic_compare_exchange_n(&g36_terminal_failure,&expected,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+  printf("ZIYI G36 terminal failure stage%u error%u; BSD software fallback, borrowers retained\n",stage,error);
+ return 0;
+}
 static uint64_t g36_runtime_root(void){
  if(!g36_reserved_epoch||g36_reserved_epoch!=g24n.w.r.epoch)return 0;
  return ziyi_gpu_runtime_l1_entry();
@@ -28,6 +43,7 @@ static uint64_t g36_runtime_root(void){
 static int g36_boot_prepare(void*);
 static int g36_boot_handoff(void*);
 #else
+#define g36_runtime_fail(stage,error) ((void)0)
 static int g36_runtime_mode(void){return 0;}
 static uint64_t g36_runtime_root(void){return 0;}
 static int g36_boot_prepare(void*ctx){(void)ctx;return 1;}
@@ -5445,10 +5461,10 @@ static int g35n_emit_final(void*c){(void)c;return 0;}
 static int g36_boot_prepare(void*ctx){
  if(!g36_runtime_mode())return 1;
  if(ctx!=g24n.s||g36_reserved_epoch||g36_reserve_failed||!g24n_lease()||
-    g24n.w.r.phase!=G24_READY||g24n.w.r.route_live||g24n.w.r.hardware_attempted||!g24n_tables())return 0;
+    g24n.w.r.phase!=G24_READY||g24n.w.r.route_live||g24n.w.r.hardware_attempted||!g24n_tables())return g36_runtime_fail(G36_FAIL_RESERVE_GUARD,G24_E_OWNER);
  uint32_t facts=0;
  if(!zg_hfi_evidence(ctx,g24n.w.r.epoch,&facts)||(facts&HOP_RECLAIM)!=HOP_RECLAIM||
-    !ziyi_gpu_runtime_reserve(g24n.w.r.epoch)){g36_reserve_failed=1;return 0;}
+    !ziyi_gpu_runtime_reserve(g24n.w.r.epoch)){g36_reserve_failed=1;return g36_runtime_fail(G36_FAIL_RESERVE,G24_E_OWNER);}
  g36_reserved_epoch=g24n.w.r.epoch;return 1;
 }
 static int g36_boot_qualified(void*ctx,uint64_t epoch,uint64_t runtime_root){
@@ -5494,7 +5510,7 @@ static uint64_t g36_boot_now(void*ctx){
 __attribute__((noinline)) static int g36_boot_handoff(void*ctx){
  if(!g36_runtime_mode()||ctx!=g24n.s||g36_transferred||g36_handoff_failed||
     !g36_boot_qualified(ctx,g24n.w.r.epoch,0)){
-  if(g36_runtime_mode()&&ctx==g24n.s)g36_handoff_failed=1;
+  if(g36_runtime_mode()&&ctx==g24n.s){g36_handoff_failed=1;g36_runtime_fail(G36_FAIL_HANDOFF_GUARD,g24n.w.r.error);}
   return 0;
  }
  struct zrb_boot_view b={0};
@@ -5507,17 +5523,18 @@ __attribute__((noinline)) static int g36_boot_handoff(void*ctx){
  b.boot_data_count=6;b.chip_id=0x06060201;b.completed_wptr=303;
  b.ring=(void*)g24n.w.ring;b.fence=(void*)g24n.w.fence;b.ring_bytes=16384;b.fence_bytes=16384;
  b.rptr_shadow_offset=64;b.timestamp_offset=20;
- if(!ziyi_gpu_runtime_handoff(&b)){g36_handoff_failed=1;return 0;}
+ if(!ziyi_gpu_runtime_handoff(&b)){g36_handoff_failed=1;return g36_runtime_fail(G36_FAIL_HANDOFF,1);}
  /* Stock KGSL d70a6765 A662: GMEM1.5MiB, bankbit15. The first profile
   * explicitly disables GMEM rendering/UBWC in Turnip; no usable UCHE GMEM
   * alias or compression version is advertised by these zero fields. */
  const struct zrb_device_facts f={0x06060201,1572864,0,0x1ffffffff000ull,15,0,0,0};
- if(!ziyi_gpu_runtime_set_device_info(&f)){g36_handoff_failed=1;return 0;}
+ if(!ziyi_gpu_runtime_set_device_info(&f)){g36_handoff_failed=1;return g36_runtime_fail(G36_FAIL_DEVICE_FACTS,1);}
  __atomic_store_n(&g36_transferred,1,__ATOMIC_RELEASE);
  printf("ZIYI G36 runtime retained epoch%llx; BO/map/queue ready, Metal not yet published\n",g36_reserved_epoch);
  return 1;
 }
 __attribute__((noinline)) static int g36_runtime_boot_state(void){
+ if(__atomic_load_n(&g36_terminal_failure,__ATOMIC_ACQUIRE))return -1;
  if(__atomic_load_n(&g36_transferred,__ATOMIC_ACQUIRE)&&ziyi_gpu_runtime_ready())return 1;
  if(g36_reserve_failed||g36_handoff_failed)return -1;
  return 0;
@@ -5573,7 +5590,7 @@ __attribute__((noinline)) void ziyi_gpu_cp_print(void*ctx){
 }
 __attribute__((noinline)) int ziyi_gpu_cp_continue(void*ctx){
  if(g24n.mode!=1)return 0;if(ctx!=g24n.s||!g24n.prepared||g24n.w.r.phase!=G24_READY)return 0;
- if(!g31_observer_start(ctx)){g24n_stop(G24_E_OWNER);for(;;){zg_sleep(2000);ziyi_gpu_cp_print(ctx);}}
+ if(!g31_observer_start(ctx)){g24n_stop(G24_E_OWNER);g36_runtime_fail(G36_FAIL_OBSERVER,G24_E_OWNER);for(;;){zg_sleep(2000);ziyi_gpu_cp_print(ctx);}}
  const struct g24_io io={ctx,g24n_qualified,g24n_read,g24n_write,g24n_order,g24n_delay,g24n_now,g24n_zap_copy,g24n_present,{ctx,g24n_pas_qualified,g24n_smc}};
  int ok=g24_run(&g24n.w,&io);
  (void)g34n_run(ctx,ok);(void)g34n_finish_record(ctx);

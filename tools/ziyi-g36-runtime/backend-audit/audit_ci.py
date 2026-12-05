@@ -51,6 +51,25 @@ def source_checks(xnu, pin):
         require(token in service, 'Service admission/publication invariant missing: ' + token)
     require('#if NATIVE_ADRENO_RING_DISABLE_PROFILING' in ring and 'const bool profiling = false;' in ring,
             'Profiling compile gate missing')
+    g23 = (xnu / 'bsd/dev/ziyi_g23_native.inc').read_text()
+    require('(preuser!=1&&preuser!=2)' in g23 and 'if(s!=&zg||' in g23,
+            'G23 actual admission must accept only reviewed modes1/2 and retain context guard')
+    for token in ['static uint64_t g36_terminal_failure;',
+                  '__atomic_compare_exchange_n(&g36_terminal_failure,&expected,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)',
+                  'uint64_t expected=0,value=((uint64_t)stage<<32)|error;',
+                  'if(__atomic_load_n(&g36_terminal_failure,__ATOMIC_ACQUIRE))return -1;',
+                  'g36_runtime_fail(G36_FAIL_OBSERVER,G24_E_OWNER);for(;;)',
+                  'g36_runtime_fail(G36_FAIL_HANDOFF,1)',
+                  'g36_runtime_fail(G36_FAIL_DEVICE_FACTS,1)']:
+        require(token in native, 'Terminal failure invariant missing: ' + token)
+    boot_state = native.split('__attribute__((noinline)) static int g36_runtime_boot_state(void){', 1)[1].split('}',1)[0]
+    require(boot_state.index('__atomic_load_n(&g36_terminal_failure') < boot_state.index('if(g36_reserve_failed'),
+            'Terminal failure must precede ready/reserve decisions')
+    for token in ['if(state){', 'return 0;', 'g36_runtime_fail(G36_FAIL_BOOT_TIMEOUT,600);',
+                  'g36_runtime_fail(G36_FAIL_STARTUP,g23.record.error)',
+                  'g36_runtime_fail(G36_FAIL_WORKER_CREATE,(unsigned)kr)',
+                  'g36_runtime_fail(G36_FAIL_WORKER_EXIT,zg.clocks.error)']:
+        require(token in probe, 'BSD failure fallback invariant missing: ' + token)
     return rows
 
 def compile_commands(log, units):

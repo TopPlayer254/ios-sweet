@@ -297,6 +297,9 @@ jobs:
           python3 tools/ziyi-g36-runtime/backend-audit/test_audit.py
           python3 tools/ziyi-g36-runtime/stage.py
 
+      - name: G36 actual G23 mode admission and terminal latch sanitizers
+        run: python3 tools/ziyi-g36-runtime/backend-tests/run_mode_latch.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g36-mode-latch
+
       - name: Build
         working-directory: dxb
         env:

@@ -1131,7 +1131,8 @@ bsdinit_task(void)
 #if SWEET
 	/* G36 create-only asset delivery precedes the original PID1 exec. */
 	extern int ziyi_gpu_assets_board_before_init(void);
-	(void)ziyi_gpu_assets_board_before_init();
+	int ziyi_assets_error = ziyi_gpu_assets_board_before_init();
+	printf("ZIYI G36 assets caller return error=%d; continuing original init exec\n", ziyi_assets_error);
 #endif
 
 	load_init_program(p);

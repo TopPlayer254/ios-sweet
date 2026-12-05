@@ -18,9 +18,20 @@
 +bsd/dev/ziyi_g36_assets/assets_vfs.c standard
 +bsd/dev/ziyi_g36_assets/assets_adt.c standard
 +bsd/dev/ziyi_g36_assets/sha256.c standard
+--- a/bsd/dev/ziyi_g23_native.inc
++++ b/bsd/dev/ziyi_g23_native.inc
+@@ -12,7 +12,7 @@
+  PE_parse_boot_argn("ziyi_gpu_startup",&enabled,sizeof(enabled));if(enabled!=1)return 0;
+  bzero(&g23,sizeof(g23));g23.mode=1;struct gs_record*r=&g23.record;
+  PE_parse_boot_argn("ziyi_gpu_preuser",&preuser,sizeof(preuser));
+- if(s!=&zg||preuser!=1||s->gmu_enabled!=2||!zg_adt_check(s,0)){r->state=GS_POISON;r->error=GS_ARGUMENT;return 0;}
++ if(s!=&zg||(preuser!=1&&preuser!=2)||s->gmu_enabled!=2||!zg_adt_check(s,0)){r->state=GS_POISON;r->error=GS_ARGUMENT;return 0;}
+  /* Own DT no-map CMDDB reservation, source-bound at 0x80860000+0x20000.
+   * Outside XNU's managed arena. READ-only Device mapping; no device borrower
+   * receives it. Both complete snapshots are private CPU buffers. */
 --- a/bsd/dev/ziyi_g24_native.inc
 +++ b/bsd/dev/ziyi_g24_native.inc
-@@ -11,6 +11,29 @@
+@@ -11,6 +11,45 @@
   uint8_t zap_backup[2][4096];
   uint32_t witness_sequence;uint8_t witness_bytes[64];
  } g24n;
@@ -34,6 +45,21 @@
 +__attribute__((noinline)) static int g36_runtime_mode(void){
 + unsigned mode=0;return PE_parse_boot_argn("ziyi_gpu_preuser",&mode,sizeof(mode))&&mode==2;
 +}
++/* First terminal failure is immutable; one release publishes stage+error.
++ * Software fallback releases BSD only: all existing borrower parking stays. */
++enum { G36_FAIL_CONTEXT_ADT=1,G36_FAIL_STARTUP=2,G36_FAIL_MAPPING=3,
++ G36_FAIL_WORKER_EXIT=4,G36_FAIL_WORKER_CREATE=5,G36_FAIL_DISABLED=6,
++ G36_FAIL_RESERVE_GUARD=7,G36_FAIL_RESERVE=8,G36_FAIL_OBSERVER=9,
++ G36_FAIL_HANDOFF_GUARD=10,G36_FAIL_HANDOFF=11,G36_FAIL_DEVICE_FACTS=12,
++ G36_FAIL_BOOT_TIMEOUT=13 };
++static uint64_t g36_terminal_failure;
++static int g36_runtime_fail(unsigned stage,unsigned error){
++ if(!g36_runtime_mode())return 0;
++ uint64_t expected=0,value=((uint64_t)stage<<32)|error;
++ if(__atomic_compare_exchange_n(&g36_terminal_failure,&expected,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
++  printf("ZIYI G36 terminal failure stage%u error%u; BSD software fallback, borrowers retained\n",stage,error);
++ return 0;
++}
 +static uint64_t g36_runtime_root(void){
 + if(!g36_reserved_epoch||g36_reserved_epoch!=g24n.w.r.epoch)return 0;
 + return ziyi_gpu_runtime_l1_entry();
@@ -41,6 +67,7 @@
 +static int g36_boot_prepare(void*);
 +static int g36_boot_handoff(void*);
 +#else
++#define g36_runtime_fail(stage,error) ((void)0)
 +static int g36_runtime_mode(void){return 0;}
 +static uint64_t g36_runtime_root(void){return 0;}
 +static int g36_boot_prepare(void*ctx){(void)ctx;return 1;}
@@ -50,7 +77,7 @@
  
  /* G33 adds only the stock LPAC stream, to already owned core context 0. */
  /* PC-qualified candidate. No native adapter is connected to this module yet. */
-@@ -148,7 +171,8 @@
+@@ -148,7 +187,8 @@
     if(level==1&&index==((GC_IOVA>>21)&511))expected=(h->page[0].pa+8192)|3;
     unsigned first=(GC_IOVA>>12)&511;
     if(level==2&&index>=first&&index<first+24){unsigned n=index-first;expected=(h->page[1+n/4].pa+(n%4)*4096)|GT_LEAF_ATTR|(n>=12?0xc0:0x40);}
@@ -60,7 +87,7 @@
    }
   }
   for(unsigned i=3*4096;i<16384;i++)if(((volatile uint8_t*)t)[i]!=0xa5)return 0;
-@@ -5415,11 +5439,96 @@
+@@ -5415,11 +5455,97 @@
  static int g35n_emit_final(void*c){(void)c;return 0;}
  #endif
  
@@ -70,10 +97,10 @@
 +static int g36_boot_prepare(void*ctx){
 + if(!g36_runtime_mode())return 1;
 + if(ctx!=g24n.s||g36_reserved_epoch||g36_reserve_failed||!g24n_lease()||
-+    g24n.w.r.phase!=G24_READY||g24n.w.r.route_live||g24n.w.r.hardware_attempted||!g24n_tables())return 0;
++    g24n.w.r.phase!=G24_READY||g24n.w.r.route_live||g24n.w.r.hardware_attempted||!g24n_tables())return g36_runtime_fail(G36_FAIL_RESERVE_GUARD,G24_E_OWNER);
 + uint32_t facts=0;
 + if(!zg_hfi_evidence(ctx,g24n.w.r.epoch,&facts)||(facts&HOP_RECLAIM)!=HOP_RECLAIM||
-+    !ziyi_gpu_runtime_reserve(g24n.w.r.epoch)){g36_reserve_failed=1;return 0;}
++    !ziyi_gpu_runtime_reserve(g24n.w.r.epoch)){g36_reserve_failed=1;return g36_runtime_fail(G36_FAIL_RESERVE,G24_E_OWNER);}
 + g36_reserved_epoch=g24n.w.r.epoch;return 1;
 +}
 +static int g36_boot_qualified(void*ctx,uint64_t epoch,uint64_t runtime_root){
@@ -119,7 +146,7 @@
 +__attribute__((noinline)) static int g36_boot_handoff(void*ctx){
 + if(!g36_runtime_mode()||ctx!=g24n.s||g36_transferred||g36_handoff_failed||
 +    !g36_boot_qualified(ctx,g24n.w.r.epoch,0)){
-+  if(g36_runtime_mode()&&ctx==g24n.s)g36_handoff_failed=1;
++  if(g36_runtime_mode()&&ctx==g24n.s){g36_handoff_failed=1;g36_runtime_fail(G36_FAIL_HANDOFF_GUARD,g24n.w.r.error);}
 +  return 0;
 + }
 + struct zrb_boot_view b={0};
@@ -132,17 +159,18 @@
 + b.boot_data_count=6;b.chip_id=0x06060201;b.completed_wptr=303;
 + b.ring=(void*)g24n.w.ring;b.fence=(void*)g24n.w.fence;b.ring_bytes=16384;b.fence_bytes=16384;
 + b.rptr_shadow_offset=64;b.timestamp_offset=20;
-+ if(!ziyi_gpu_runtime_handoff(&b)){g36_handoff_failed=1;return 0;}
++ if(!ziyi_gpu_runtime_handoff(&b)){g36_handoff_failed=1;return g36_runtime_fail(G36_FAIL_HANDOFF,1);}
 + /* Stock KGSL d70a6765 A662: GMEM1.5MiB, bankbit15. The first profile
 +  * explicitly disables GMEM rendering/UBWC in Turnip; no usable UCHE GMEM
 +  * alias or compression version is advertised by these zero fields. */
 + const struct zrb_device_facts f={0x06060201,1572864,0,0x1ffffffff000ull,15,0,0,0};
-+ if(!ziyi_gpu_runtime_set_device_info(&f)){g36_handoff_failed=1;return 0;}
++ if(!ziyi_gpu_runtime_set_device_info(&f)){g36_handoff_failed=1;return g36_runtime_fail(G36_FAIL_DEVICE_FACTS,1);}
 + __atomic_store_n(&g36_transferred,1,__ATOMIC_RELEASE);
 + printf("ZIYI G36 runtime retained epoch%llx; BO/map/queue ready, Metal not yet published\n",g36_reserved_epoch);
 + return 1;
 +}
 +__attribute__((noinline)) static int g36_runtime_boot_state(void){
++ if(__atomic_load_n(&g36_terminal_failure,__ATOMIC_ACQUIRE))return -1;
 + if(__atomic_load_n(&g36_transferred,__ATOMIC_ACQUIRE)&&ziyi_gpu_runtime_ready())return 1;
 + if(g36_reserve_failed||g36_handoff_failed)return -1;
 + return 0;
@@ -158,7 +186,7 @@
   g24n.w.r.epoch=s->lease_epoch;g24n.owner.owner_ctx=s;g24n.owner.owner_evidence=zg_hfi_evidence;
   if(!hop_xnu_prepare(&g24n.pages,&g24n.owner,s->lease_epoch,8))return g24n_stop(G24_E_OWNER);
   struct gc_request request={.epoch=s->lease_epoch,.hfi_pa=s->hfi_memory.page[0].pa,.pages=7,.normal_nc=1,.private_owned=1};for(unsigned i=0;i<7;i++)request.pa[i]=g24n.pages.page[i].pa;
-@@ -5441,6 +5550,7 @@
+@@ -5441,6 +5567,7 @@
   uint32_t epoch=(uint32_t)s->lease_epoch;if(!epoch)epoch=1;
   w->pixel_request=(struct gp_request){.epoch=epoch,.color_token=0xc0241001,.flush_token=0xc0241002,.ring={w->memory.ring_iova,16384,epoch,1},.target={w->memory.pixel_iova,16384,epoch,1},.fence={w->memory.fence_iova,16384,epoch,1}};
   w->r.phase=G24_READY;w->r.retained=1;g24n.prepared=1;
@@ -166,7 +194,12 @@
   printf("ZIYI G24 private NC pages8 prepared: core tables/ring/SQE/PAS metadata; no route or command yet\n");return 1;
  }
  static uint32_t g24n_record_word(const uint8_t*b,unsigned n){uint32_t x=0;for(unsigned j=0;j<4;j++)x|=(uint32_t)b[4*n+j]<<(8*j);return x;}
-@@ -5467,6 +5577,12 @@
+@@ -5463,10 +5590,16 @@
+ }
+ __attribute__((noinline)) int ziyi_gpu_cp_continue(void*ctx){
+  if(g24n.mode!=1)return 0;if(ctx!=g24n.s||!g24n.prepared||g24n.w.r.phase!=G24_READY)return 0;
+- if(!g31_observer_start(ctx)){g24n_stop(G24_E_OWNER);for(;;){zg_sleep(2000);ziyi_gpu_cp_print(ctx);}}
++ if(!g31_observer_start(ctx)){g24n_stop(G24_E_OWNER);g36_runtime_fail(G36_FAIL_OBSERVER,G24_E_OWNER);for(;;){zg_sleep(2000);ziyi_gpu_cp_print(ctx);}}
   const struct g24_io io={ctx,g24n_qualified,g24n_read,g24n_write,g24n_order,g24n_delay,g24n_now,g24n_zap_copy,g24n_present,{ctx,g24n_pas_qualified,g24n_smc}};
   int ok=g24_run(&g24n.w,&io);
   (void)g34n_run(ctx,ok);(void)g34n_finish_record(ctx);
@@ -372,7 +405,7 @@
 +int g36_assets_rollback(const void*,size_t,const uint8_t[32],const struct g36_asset_io*,struct g36_asset_receipt*);
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_adt.c
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,134 @@
 +/* SPDX-License-Identifier: MIT */
 +#include "assets_adt.h"
 +#include "sha256.h"
@@ -387,7 +420,7 @@
 +#include <sys/mount.h>
 +extern uint64_t kvtophys(vm_offset_t);
 +static int adt_fail(struct g36_asset_adt_receipt*r,unsigned error){r->error=error;return(int)error;}
-+int ziyi_gpu_assets_register_adt(const struct g36_asset_boot_request*policy,struct g36_asset_adt_receipt*r){
++static int assets_register_adt_impl(const struct g36_asset_boot_request*policy,struct g36_asset_adt_receipt*r){
 + if(!policy||!r||!policy->authorize||!policy->publish)return G36_ASSET_ADT_ARGUMENT;
 + bzero(r,sizeof(*r));r->stage=1;
 + DTEntry map=NULL,chosen=NULL;const void*range=NULL,*length=NULL,*sha=NULL;unsigned n=0;
@@ -417,6 +450,18 @@
 + g36_sha256(blob,(size_t)r->bytes,r->observed_sha);if(memcmp(r->observed_sha,r->expected_sha,32))return adt_fail(r,G36_ASSET_ADT_HASH);r->stage=4;
 + struct g36_asset_boot_request request=*policy;request.blob=blob;request.bytes=(size_t)r->bytes;memcpy(request.capsule_sha,r->expected_sha,32);
 + if(ziyi_gpu_assets_register(&request))return adt_fail(r,G36_ASSET_ADT_REGISTER);r->stage=5;return 0;
++}
++
++
++/* Always report the ADT receiver terminal result, including pre-VFS refusal.
++ * This is diagnostic output only; the implementation and all guards remain. */
++int ziyi_gpu_assets_register_adt(const struct g36_asset_boot_request*policy,struct g36_asset_adt_receipt*r){
++ printf("ZIYI G36 assets ADT enter\n");
++ int error=assets_register_adt_impl(policy,r);
++ printf("ZIYI G36 assets ADT return stage=%u error=%d adt_error=%u\n",
++  (policy&&r&&policy->authorize&&policy->publish)?r->stage:0,error,
++  (policy&&r&&policy->authorize&&policy->publish)?r->error:0);
++ return error;
 +}
 +
 +extern int ziyi_gpu_runtime_ready(void);
@@ -466,28 +511,34 @@
 + uint8_t rollback=0;for(unsigned i=0;i<32;i++)rollback|=p->rollback_evidence_sha[i];
 + return rollback?0:EPERM;
 +}
++/* Labels identify the terminal gate; errors retain their original errno. */
++static int assets_board_return(const char*stage,int error){
++ printf("ZIYI G36 assets board return stage=%s error=%d\n",stage,error);
++ return error;
++}
 +int ziyi_gpu_assets_board_before_init(void){
-+ unsigned expected=0;if(!__atomic_compare_exchange_n(&delivery_started,&expected,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return EALREADY;
++ printf("ZIYI G36 assets board enter runtime_ready=%u\n",ziyi_gpu_runtime_ready()!=0);
++ unsigned expected=0;if(!__atomic_compare_exchange_n(&delivery_started,&expected,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return assets_board_return("once",EALREADY);
 + DTEntry chosen=NULL;const void*sha=NULL;unsigned n=0;
-+ if(SecureDTLookupEntry(NULL,"/chosen",&chosen)!=kSuccess)return ENOENT;
-+ if(SecureDTGetProperty(chosen,"ZiyiGPUAssetsSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return EINVAL;
++ if(SecureDTLookupEntry(NULL,"/chosen",&chosen)!=kSuccess)return assets_board_return("chosen",ENOENT);
++ if(SecureDTGetProperty(chosen,"ZiyiGPUAssetsSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return assets_board_return("capsule-property",EINVAL);
 + memcpy(delivery_policy.capsule_sha,sha,32);
-+ if(SecureDTGetProperty(chosen,"ZiyiGPURollbackSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return EINVAL;
++ if(SecureDTGetProperty(chosen,"ZiyiGPURollbackSHA256",&sha,&n)!=kSuccess||!sha||n!=32)return assets_board_return("rollback-property",EINVAL);
 + memcpy(delivery_policy.rollback_evidence_sha,sha,32);
 + delivery_policy.cookie=&delivery_adt;delivery_policy.approve=board_approve;
-+ int error=delivery_authorize(&delivery_policy);if(error)return error;
++ int error=delivery_authorize(&delivery_policy);if(error)return assets_board_return("authorize",error);
 + struct g36_asset_boot_request request={0};request.cookie=&delivery_policy;
 + request.authorize=delivery_authorize;request.publish=delivery_publish;
 + memcpy(request.capsule_sha,delivery_policy.capsule_sha,32);
 + memcpy(request.rollback_evidence_sha,delivery_policy.rollback_evidence_sha,32);
-+ error=ziyi_gpu_assets_register_adt(&request,&delivery_adt);if(error)return error;
++ error=ziyi_gpu_assets_register_adt(&request,&delivery_adt);if(error)return assets_board_return("adt-register",error);
 + memcpy(delivery_adt.rollback_evidence_sha,delivery_policy.rollback_evidence_sha,32);
 + struct g36_asset_view view;
 + error=g36_assets_validate((const void*)ml_static_ptovirt((vm_offset_t)delivery_adt.physical),
-+  (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return error;
-+ if(view.flags!=G36_ASSET_VERSIONED_MARKER)return EPERM;
++  (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return assets_board_return("capsule-validate",error);
++ if(view.flags!=G36_ASSET_VERSIONED_MARKER)return assets_board_return("marker-policy",EPERM);
 + memcpy(delivery_policy.asset_id,view.asset_id,32);
-+ return ziyi_gpu_assets_before_init();
++ error=ziyi_gpu_assets_before_init();return assets_board_return("vfs-publish",error);
 +}
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_adt.h
@@ -798,7 +849,37 @@
   else {
  unsigned delay_seconds=60;int pid=0;
   PE_parse_boot_argn("ziyi_gpu_probe_delay",&delay_seconds,sizeof(delay_seconds));if(delay_seconds>300)delay_seconds=300;
-@@ -387,9 +387,21 @@
+@@ -357,11 +357,12 @@
+  zg_sleep(5000);printf("ZIYI GPU probe SpringBoard pid%d alive; starting in-system qualification\n",pid);
+  }
+  if(!zg_kernel_context(zg_el(),zg_sctlr(),zg_frequency())||!zg_adt_check(&zg,1)){
+-  printf("ZIYI GPU probe ADT STOP status%u property%u mode%u available%u observed%u; no MMIO\n",zg.adt.status,zg.adt.property,zg.adt.mode,zg.adt.available,zg.adt.observed);goto done;
++  printf("ZIYI GPU probe ADT STOP status%u property%u mode%u available%u observed%u; no MMIO\n",zg.adt.status,zg.adt.property,zg.adt.mode,zg.adt.available,zg.adt.observed);g36_runtime_fail(G36_FAIL_CONTEXT_ADT,zg.adt.status);goto done;
+  }
+  printf("ZIYI GPU ADT binding mode%u available%u observed%u snapshots%u; board-bound, no fabricated lockdown\n",zg.adt.mode,zg.adt.available,zg.adt.observed,zg.adt.passes);
+- (void)ziyi_gpu_startup_prepare(&zg);
+- if(!zg_adt_check(&zg,0)||!zg_map_all(&zg)){printf("ZIYI GPU probe: mapping failed; no transaction\n");goto unmap;}
++ int startup_ok=ziyi_gpu_startup_prepare(&zg);
++ if(g36_runtime_mode()&&!startup_ok){g36_runtime_fail(G36_FAIL_STARTUP,g23.record.error);goto done;}
++ if(!zg_adt_check(&zg,0)||!zg_map_all(&zg)){printf("ZIYI GPU probe: mapping failed; no transaction\n");g36_runtime_fail(G36_FAIL_MAPPING,1);goto unmap;}
+  printf("ZIYI GPU probe: XNU EL1/MMU/cache ON; mappedDeviceRO + guarded clockRW pages=%u\n",zg.rw_count);
+  zg.clocks.opaque|=G7C_PLATFORM_SCOPE; /* validated exact board-bound ADT snapshot; no claim of Apple lockdown */
+  struct g7c_io io={&zg,zg_read_clock,zg_write_clock,zg_delay,zg_ticks,zg_phase,zg_qualified};
+@@ -376,20 +377,33 @@
+  }
+  printf("ZIYI GPU probe done: opt-in FW100 transaction resets/restores; no persistent GPU or acceleration\n");
+ unmap:if(!zg_adt_check(&zg,0))printf("ZIYI GPU ADT changed after probe; status%u property%u\n",zg.adt.status,zg.adt.property);if(zg.firmware.record.retain_allocations||zg.lease||zg.hfi_memory.va){printf("ZIYI GMU retain owned IO maps/private pages and CX; cleanup incomplete\n");}else zg_unmap_all(&zg);
+-done:thread_terminate(current_thread());
++done:g36_runtime_fail(G36_FAIL_WORKER_EXIT,zg.clocks.error);thread_terminate(current_thread());
+ }
+ void ziyi_gpu_probe_start(void){
+- uint32_t enabled=0;if(!PE_parse_boot_argn("ziyi_gpu_probe",&enabled,sizeof(enabled))||enabled!=1)return;
++ uint32_t enabled=0;if(!PE_parse_boot_argn("ziyi_gpu_probe",&enabled,sizeof(enabled))||enabled!=1){g36_runtime_fail(G36_FAIL_DISABLED,1);return;}
+  uint32_t expected=0;if(!__atomic_compare_exchange_n(&zg_started,&expected,1,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+  thread_t worker=THREAD_NULL;kern_return_t kr=kernel_thread_start(zg_worker,NULL,&worker);
+- if(kr!=KERN_SUCCESS){printf("ZIYI GPU probe: cannot create worker %d\n",kr);return;}thread_deallocate(worker);
++ if(kr!=KERN_SUCCESS){printf("ZIYI GPU probe: cannot create worker %d\n",kr);g36_runtime_fail(G36_FAIL_WORKER_CREATE,(unsigned)kr);return;}thread_deallocate(worker);
+ }
  
  /* Boot-only diagnostic. No root mount, launchd, network or Apple userspace.
   * Parking the BSD bootstrap thread does not block the GPU worker. */
@@ -810,6 +891,7 @@
 +  if(state){printf("ZIYI G36 BSD resume runtime%u; software fallback remains available\n",state>0);return 0;}
 +  zg_sleep(50);
 + }
++ g36_runtime_fail(G36_FAIL_BOOT_TIMEOUT,600);
 + printf("ZIYI G36 runtime boot wait expired; BSD resumes without Metal activation\n");return 0;
 +}
  int ziyi_gpu_preuser_start(void){
@@ -823,14 +905,15 @@
   static int parked;
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
-@@ -1128,6 +1128,12 @@
+@@ -1128,6 +1128,13 @@
  
  	bsd_init_kprintf("bsd_do_post - done");
  
 +#if SWEET
 +	/* G36 create-only asset delivery precedes the original PID1 exec. */
 +	extern int ziyi_gpu_assets_board_before_init(void);
-+	(void)ziyi_gpu_assets_board_before_init();
++	int ziyi_assets_error = ziyi_gpu_assets_board_before_init();
++	printf("ZIYI G36 assets caller return error=%d; continuing original init exec\n", ziyi_assets_error);
 +#endif
 +
  	load_init_program(p);
