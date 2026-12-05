@@ -39,8 +39,19 @@ def source_checks(xnu, pin):
         require(token in native, 'Boot invariant missing: ' + token)
     continuation = native.split('__attribute__((noinline)) int ziyi_gpu_cp_continue(void*ctx){', 1)[1]
     require(continuation.index('g34n_run(ctx,ok)') < continuation.index('if(g36_runtime_mode())') <
-            continuation.index('g36_boot_handoff(ctx)') < continuation.index('for(;;)zg_sleep(60000)') <
-            continuation.index('g35n_run(ctx)'), 'Mode2 must hand off only after G34 and park before G35/cleanup')
+            continuation.index('g36_join_observer(ctx)') < continuation.index('g34n_emit_final(ctx)') <
+            continuation.index('g36_boot_handoff(ctx)') < continuation.index('printf("ZIYI G36 boot worker parked;') <
+            continuation.index('g35n_run(ctx)'), 'Mode2 must join observer, freeze final evidence, hand off and park before cleanup')
+    observer = native.split('static void g31_observer(void*arg,wait_result_t wr){',1)[1].split('__attribute__((noinline)) static int g31_observer_start',1)[0]
+    require(observer.index('if(!g32_emit_record(i+2,snapshot))') < observer.index('if(g36_observer_stop_requested())break;') <
+            observer.index('__atomic_store_n(&g31.ready,0,__ATOMIC_RELEASE)') < observer.index('g36_observer_stopped();'),
+            'Observer stop/ack must follow a complete frozen page pair and ready0')
+    for token in ['__atomic_store_n(&g36_observer_stop,1,__ATOMIC_RELEASE)',
+                  '__atomic_store_n(&g36_observer_ack,1,__ATOMIC_RELEASE)',
+                  'for(unsigned n=0;n<300;n++)', 'g36_runtime_fail(G36_FAIL_OBSERVER_JOIN,3000)',
+                  'if(__atomic_load_n(&g31.ready,__ATOMIC_ACQUIRE))bad|=1u<<12;',
+                  'if(!__atomic_load_n(&g36_observer_ack,__ATOMIC_ACQUIRE)||__atomic_load_n(&g31.error,__ATOMIC_ACQUIRE))bad|=1u<<14;']:
+        require(token in native, 'Bounded observer join guard missing: '+token)
     require('if(mode==2)return ziyi_gpu_runtime_wait_for_boot();' in probe and
             'if(mode!=1)return 0;' in probe, 'Mode1/mode2 branches missing')
     for token in ['object==published', 'client->getProvider()==published&&client->admitted()',
@@ -178,10 +189,11 @@ def linked_checks(raw, parsed):
     for name in ['_ziyi_gpu_runtime_allow_service_open', '_ziyi_gpu_runtime_allow_client_open',
                  '_ziyi_gpu_runtime_publish_with_bundle', '_ziyi_gpu_runtime_reserve',
                  '_ziyi_gpu_runtime_ready', '_zrb_bo_alloc', '_zrb_bo_map', '_zrb_wait',
-                 '_g36_boot_handoff', '_g36_runtime_boot_state', '_g31_sqe_store']:
+                 '_g36_boot_handoff', '_g36_join_observer', '_g36_runtime_boot_state', '_g31_sqe_store']:
         code(raw, parsed, name)
     edges = []
     for caller, callee in [('_ziyi_gpu_cp_continue', '_g34n_run'),
+                           ('_ziyi_gpu_cp_continue', '_g36_join_observer'),
                            ('_ziyi_gpu_cp_continue', '_g36_boot_handoff'),
                            ('_g36_boot_handoff', '_ziyi_gpu_runtime_handoff'),
                            ('_ziyi_gpu_runtime_handoff', '_zrb_activate'),
@@ -190,7 +202,7 @@ def linked_checks(raw, parsed):
         sites = calls(raw, parsed, caller, callee)
         require(sites, 'No actual direct linked call: %s -> %s' % (caller, callee))
         edges.append(dict(caller=caller, callee=callee, sites=sites))
-    require(max(edges[0]['sites']) < min(edges[1]['sites']), 'Linked G34 must precede G36 handoff')
+    require(max(edges[0]['sites']) < min(edges[2]['sites']), 'Linked G34 must precede G36 handoff')
     _, sqe = code(raw, parsed, '_g31_sqe_store')
     # Exact inline assembly from the qualified G33/G34 helper, including STR and DSB SY.
     # Register allocation varies: require the invariant progress instructions and the DSB,

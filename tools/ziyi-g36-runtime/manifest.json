@@ -398,8 +398,8 @@
       "path": "bsd/dev/ziyi_g24_native.inc",
       "new": false,
       "beforeSHA256": "b4622ee8111332f2bc2296322aef96bb71926fc59b710834090e78249e65e068",
-      "afterSHA256": "8183aad022617abebce49b5ddf37b7e8bd078e3b0d4444847b3bba81ab3d81b8",
-      "bytes": 428681
+      "afterSHA256": "5ee4f34287015fbc0365293390d5021597a3bde85c8ac5ec8c6e9027de4d9a45",
+      "bytes": 431466
     },
     {
       "path": "bsd/dev/ziyi_gpu_probe.c",
@@ -632,7 +632,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "cbd69001a9421568032d0aa945f154a48ce15c64ebd8627d3f71a4bc7b62c70b",
+  "patchSHA256": "5dc884eb11670aefaf9e6ce2bc8a96c74a70e379375f89e712a61f8a359a17bf",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -660,15 +660,10 @@
   "nativeRuntimeProven": false,
   "integrationInputs": [
     {
-      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-runtime-investigation-v1\\source-manifest-v2.json",
-      "sha256": "5cc93897b4d22870efda4159b9f133cebe7da426a9ba1d8f8d1ef0134ab918fe",
-      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-runtime-investigation-v1\\files-v2"
-    },
-    {
-      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-receiver-instrumentation-v1\\source-manifest.json",
-      "sha256": "65faf187df26b9dafe592d1afb029d0951359d56426246c5ffda3c9ad8d21331",
-      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-receiver-instrumentation-v1\\after"
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-observer-join-stage-v1\\source-manifest-integrate.json",
+      "sha256": "062a7b12ecc3d89ae72b0981ee239b4f17693e2c23f00357ac6937de79f9128f",
+      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261205-g36-observer-join-stage-v1\\files"
     }
   ],
-  "publicationParent": "d8cf83add5854afbdece673cdd9047f4143def84"
+  "publicationParent": "6b194102dd1a33d55ad902acb5d151959e8a6fa5"
 }

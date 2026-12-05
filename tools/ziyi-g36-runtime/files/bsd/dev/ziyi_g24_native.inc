@@ -27,8 +27,18 @@ enum { G36_FAIL_CONTEXT_ADT=1,G36_FAIL_STARTUP=2,G36_FAIL_MAPPING=3,
  G36_FAIL_WORKER_EXIT=4,G36_FAIL_WORKER_CREATE=5,G36_FAIL_DISABLED=6,
  G36_FAIL_RESERVE_GUARD=7,G36_FAIL_RESERVE=8,G36_FAIL_OBSERVER=9,
  G36_FAIL_HANDOFF_GUARD=10,G36_FAIL_HANDOFF=11,G36_FAIL_DEVICE_FACTS=12,
- G36_FAIL_BOOT_TIMEOUT=13 };
+ G36_FAIL_BOOT_TIMEOUT=13,G36_FAIL_OBSERVER_JOIN=14,G36_FAIL_OBSERVER_ERROR=15 };
 static uint64_t g36_terminal_failure;
+/* Mode2 observer ownership: request only at worker completion; acknowledgment
+ * is published by the observer after its last complete frozen page pair. */
+static unsigned g36_observer_stop,g36_observer_ack;
+static uint32_t g36_handoff_cpu_bad,g36_handoff_live_bad;
+static int g36_observer_stop_requested(void){
+ return g36_runtime_mode()&&__atomic_load_n(&g36_observer_stop,__ATOMIC_ACQUIRE);
+}
+static void g36_observer_stopped(void){
+ if(g36_runtime_mode())__atomic_store_n(&g36_observer_ack,1,__ATOMIC_RELEASE);
+}
 static int g36_runtime_fail(unsigned stage,unsigned error){
  if(!g36_runtime_mode())return 0;
  uint64_t expected=0,value=((uint64_t)stage<<32)|error;
@@ -44,6 +54,8 @@ static int g36_boot_prepare(void*);
 static int g36_boot_handoff(void*);
 #else
 #define g36_runtime_fail(stage,error) ((void)0)
+static int g36_observer_stop_requested(void){return 0;}
+static void g36_observer_stopped(void){}
 static int g36_runtime_mode(void){return 0;}
 static uint64_t g36_runtime_root(void){return 0;}
 static int g36_boot_prepare(void*ctx){(void)ctx;return 1;}
@@ -456,9 +468,12 @@ static void g31_observer(void*arg,wait_result_t wr){
   }
   if(!g32_emit_record(i+2,snapshot)){__atomic_store_n(&g31.error,7,__ATOMIC_RELEASE);(void)g32_emit_record(i+2,NULL);break;}
   if(snapshot)__atomic_store_n(&g33n.armed_ack,1,__ATOMIC_RELEASE);
+  /* Never leave halfway through a frozen two-page CPU optical record. */
+  if(g36_observer_stop_requested())break;
   zg_sleep(50);
  }
  __atomic_store_n(&g31.ready,0,__ATOMIC_RELEASE);
+ g36_observer_stopped();
  thread_terminate_self();
 }
 __attribute__((noinline)) static int g31_observer_start(void*ctx){
@@ -5467,24 +5482,55 @@ static int g36_boot_prepare(void*ctx){
     !ziyi_gpu_runtime_reserve(g24n.w.r.epoch)){g36_reserve_failed=1;return g36_runtime_fail(G36_FAIL_RESERVE,G24_E_OWNER);}
  g36_reserved_epoch=g24n.w.r.epoch;return 1;
 }
-static int g36_boot_qualified(void*ctx,uint64_t epoch,uint64_t runtime_root){
- struct g24_workspace*w=&g24n.w;uint32_t sp=0,gx=0;
- if(ctx!=g24n.s||!g36_reserved_epoch||epoch!=g36_reserved_epoch||epoch!=w->r.epoch||
-    runtime_root!=g36_runtime_root()||!g24n_lease()||w->r.phase!=G24_DONE||w->r.error||
-    w->r.proofs!=GP_NATIVE_ALL||w->r.verified_pixels!=4096||!w->r.presented||
-    w->r.rptr!=103||w->r.wptr!=103||!g29_cp_verified(w)||
-    g34n.r.epoch!=epoch||g34n.r.stage!=G34_DONE||g34n.r.error||g34n.r.proofs!=511||
-    g34n.r.rptr!=303||g34n.r.wptr!=303||g33n.route.stage!=G33_COMPLETE||g33n.route.error||
-    g31.progress!=3||__atomic_load_n(&g31.ready,__ATOMIC_ACQUIRE))return 0;
- /* After the one-way handoff, the driver's serialized gate can run on any
-  * online CPU. Before that transfer, the original bound boot CPU is required. */
- if(!g36_transferred&&(unsigned)cpu_number()!=g31.worker_cpu)return 0;
- return hop_xnu_validate(&g24n.pages,&g24n.owner)&&
-  hop_xnu_validate(&g24n.s->hfi_memory,&g24n.s->hfi_owner)&&g24n_tables()&&
-  g24n_qualified(ctx,epoch,G24_DONE)&&
-  g24n_raw(0x03d7e340,&sp)&&!(sp&0xc0)&&
-  g24n_raw(g24_register_address(G24_CTL,G24_GDSC),&gx)&&(gx&0x80000000u);
+/* Diagnostic groups 0..14 are CPU/record predicates, with no GPU accesses.
+ * Every original handoff predicate remains; distinct live checks run only
+ * once, in their original order. Diagnostic printing never rereads hardware. */
+static uint32_t g36_boot_cpu_bad(void*ctx,uint64_t epoch,uint64_t runtime_root){
+ struct g24_workspace*w=&g24n.w;uint32_t bad=0;
+ if(ctx!=g24n.s)bad|=1u<<0;
+ if(!g36_reserved_epoch||epoch!=g36_reserved_epoch||epoch!=w->r.epoch)bad|=1u<<1;
+ if(runtime_root!=g36_runtime_root())bad|=1u<<2;
+ if(!g24n.s||!g24n_lease())bad|=1u<<3;
+ if(w->r.phase!=G24_DONE||w->r.error)bad|=1u<<4;
+ if(w->r.proofs!=GP_NATIVE_ALL||w->r.verified_pixels!=4096||!w->r.presented)bad|=1u<<5;
+ if(w->r.rptr!=103||w->r.wptr!=103)bad|=1u<<6;
+ if(!g29_cp_verified(w))bad|=1u<<7;
+ if(g34n.r.epoch!=epoch||g34n.r.stage!=G34_DONE||g34n.r.error||g34n.r.proofs!=511)bad|=1u<<8;
+ if(g34n.r.rptr!=303||g34n.r.wptr!=303)bad|=1u<<9;
+ if(g33n.route.stage!=G33_COMPLETE||g33n.route.error)bad|=1u<<10;
+ if(g31.progress!=3)bad|=1u<<11;
+ if(__atomic_load_n(&g31.ready,__ATOMIC_ACQUIRE))bad|=1u<<12;
+ if(!g36_transferred&&(unsigned)cpu_number()!=g31.worker_cpu)bad|=1u<<13;
+ if(!__atomic_load_n(&g36_observer_ack,__ATOMIC_ACQUIRE)||__atomic_load_n(&g31.error,__ATOMIC_ACQUIRE))bad|=1u<<14;
+ return bad;
 }
+static int g36_boot_qualified(void*ctx,uint64_t epoch,uint64_t runtime_root){
+ uint32_t sp=0,gx=0;
+ g36_handoff_cpu_bad=g36_boot_cpu_bad(ctx,epoch,runtime_root);g36_handoff_live_bad=0;
+ if(g36_handoff_cpu_bad)return 0;
+ if(!hop_xnu_validate(&g24n.pages,&g24n.owner)){g36_handoff_live_bad=1u<<0;return 0;}
+ if(!hop_xnu_validate(&g24n.s->hfi_memory,&g24n.s->hfi_owner)){g36_handoff_live_bad=1u<<1;return 0;}
+ if(!g24n_tables()){g36_handoff_live_bad=1u<<2;return 0;}
+ if(!g24n_qualified(ctx,epoch,G24_DONE)){g36_handoff_live_bad=1u<<3;return 0;}
+ if(!g24n_raw(0x03d7e340,&sp)||sp&0xc0){g36_handoff_live_bad=1u<<4;return 0;}
+ if(!g24n_raw(g24_register_address(G24_CTL,G24_GDSC),&gx)||!(gx&0x80000000u)){g36_handoff_live_bad=1u<<5;return 0;}
+ return 1;
+}
+__attribute__((noinline)) static int g36_join_observer(void*ctx){
+ if(!g36_runtime_mode()||ctx!=g24n.s||!g31.started)
+  return g36_runtime_fail(G36_FAIL_OBSERVER_JOIN,1);
+ __atomic_store_n(&g36_observer_stop,1,__ATOMIC_RELEASE);
+ for(unsigned n=0;n<300;n++){
+  unsigned error=__atomic_load_n(&g31.error,__ATOMIC_ACQUIRE);
+  if(error)return g36_runtime_fail(G36_FAIL_OBSERVER_ERROR,error);
+  if(__atomic_load_n(&g36_observer_ack,__ATOMIC_ACQUIRE)&&!__atomic_load_n(&g31.ready,__ATOMIC_ACQUIRE)){
+   printf("ZIYI G36 observer stopped ack1 ready0; final pages and handoff pending\n");return 1;
+  }
+  zg_sleep(10);
+ }
+ return g36_runtime_fail(G36_FAIL_OBSERVER_JOIN,3000);
+}
+
 static int g36_boot_read(void*ctx,uint64_t at,uint32_t*out){
  if(ctx!=g24n.s||!out||(at&3)||!g24n_lease())return 0;
  /* The callback is kernel-only. User methods never accept register addresses.
@@ -5510,7 +5556,12 @@ static uint64_t g36_boot_now(void*ctx){
 __attribute__((noinline)) static int g36_boot_handoff(void*ctx){
  if(!g36_runtime_mode()||ctx!=g24n.s||g36_transferred||g36_handoff_failed||
     !g36_boot_qualified(ctx,g24n.w.r.epoch,0)){
-  if(g36_runtime_mode()&&ctx==g24n.s){g36_handoff_failed=1;g36_runtime_fail(G36_FAIL_HANDOFF_GUARD,g24n.w.r.error);}
+  if(g36_runtime_mode()&&ctx==g24n.s){
+   printf("ZIYI G36 handoff refused cpu_bad=%08x live_bad=%08x G24guard=%u observer=%u/%u/%u\n",
+    g36_handoff_cpu_bad,g36_handoff_live_bad,g24n.guard_error,
+    __atomic_load_n(&g31.ready,__ATOMIC_ACQUIRE),__atomic_load_n(&g36_observer_ack,__ATOMIC_ACQUIRE),__atomic_load_n(&g31.error,__ATOMIC_ACQUIRE));
+   g36_handoff_failed=1;g36_runtime_fail(G36_FAIL_HANDOFF_GUARD,g24n.w.r.error);
+  }
   return 0;
  }
  struct zrb_boot_view b={0};
@@ -5595,6 +5646,10 @@ __attribute__((noinline)) int ziyi_gpu_cp_continue(void*ctx){
  int ok=g24_run(&g24n.w,&io);
  (void)g34n_run(ctx,ok);(void)g34n_finish_record(ctx);
  if(g36_runtime_mode()){
+  if(!g36_join_observer(ctx)){
+   printf("ZIYI G36 observer join refused; worker parked with all borrowers retained\n");
+   for(;;)zg_sleep(60000);
+  }
   (void)g34n_emit_final(ctx);
   int retained=g36_boot_handoff(ctx);
   printf("ZIYI G36 boot worker parked; runtime handoff%u; no return into GMU cleanup\n",retained);

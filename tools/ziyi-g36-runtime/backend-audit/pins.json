@@ -238,7 +238,7 @@
     },
     {
       "path": "bsd/dev/ziyi_g24_native.inc",
-      "sha256": "8183aad022617abebce49b5ddf37b7e8bd078e3b0d4444847b3bba81ab3d81b8"
+      "sha256": "5ee4f34287015fbc0365293390d5021597a3bde85c8ac5ec8c6e9027de4d9a45"
     },
     {
       "path": "bsd/dev/ziyi_gpu_probe.c",

@@ -60,7 +60,7 @@ class AuditTests(unittest.TestCase):
     def test_linked_code_edges_and_sqe_refusals(self):
         names = list(a.WITNESSES.values())
         names = [n if n.startswith('_') else '__ZN'+n+'Ev' for n in names]
-        edges = [('_ziyi_gpu_cp_continue', '_g34n_run'), ('_ziyi_gpu_cp_continue', '_g36_boot_handoff'),
+        edges = [('_ziyi_gpu_cp_continue', '_g34n_run'), ('_ziyi_gpu_cp_continue', '_g36_join_observer'), ('_ziyi_gpu_cp_continue', '_g36_boot_handoff'),
                  ('_g36_boot_handoff', '_ziyi_gpu_runtime_handoff'), ('_ziyi_gpu_runtime_handoff', '_zrb_activate'),
                  ('_ziyi_gpu_runtime_handoff', '_zrb_set_ring_ready'), ('_ziyi_gpu_runtime_wait_for_boot', '_g36_runtime_boot_state')]
         names += ['_ziyi_gpu_runtime_allow_service_open', '_ziyi_gpu_runtime_allow_client_open',
