@@ -1,0 +1,29 @@
+name: ziyi-gpu-buddy-diagnostics
+on:
+  push:
+    branches: [codex/ziyi-gpu-runtime-g36]
+    paths: [tools/gpu-buddy-diagnostics/**, tools/gpu-diagnostics-20261211/**, .github/workflows/ziyi-gpu-buddy-diagnostics.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ziyi-gpu-buddy-diagnostics-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Portable policy and exact source checks
+        run: python3 tools/gpu-buddy-diagnostics/validate-source.py --cc /usr/bin/clang --out buddy-policy
+      - name: Build and sign actual iOS16 arm64 app and registrar
+        run: python3 tools/gpu-buddy-diagnostics/build-macos.py --out buddy-build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-buddy-diagnostics
+          path: |
+            buddy-policy/
+            buddy-build/
+          if-no-files-found: error

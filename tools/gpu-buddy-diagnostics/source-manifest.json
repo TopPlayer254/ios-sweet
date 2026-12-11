@@ -1,0 +1,160 @@
+{
+  "schema": "GPD_APP_SOURCE_2",
+  "files": [
+    {
+      "path": "main.m",
+      "bytes": 15471,
+      "sha256": "df212fb0676a96650ee9b4df990deba12d56c96997db2b3d80c9807a3e473b8b"
+    },
+    {
+      "path": "Registry.h",
+      "bytes": 303,
+      "sha256": "50ff0bbaf548c1a6da6984cb016b81add277b0f52e8939255431856e46cabaf5"
+    },
+    {
+      "path": "Registry.m",
+      "bytes": 1984,
+      "sha256": "244e3ad017732e795e79614032596f90d9cbcca42cc7c9a0384c6086d0dcd228"
+    },
+    {
+      "path": "GPUStatus.h",
+      "bytes": 2975,
+      "sha256": "f98b6ffce59ee59b63bd8c3ea32412cf9b09e942f2dadfccf88b0ff45b268267"
+    },
+    {
+      "path": "Registrar.m",
+      "bytes": 17912,
+      "sha256": "5b7a354997e3cbbaf2018c2ceefb2151fe0335bd219476c2f2d5579d1faac99f"
+    },
+    {
+      "path": "BuddyCheck.c",
+      "bytes": 1140,
+      "sha256": "26ed75c6268da602ade2769e31d6d9edeaa3d99c05ccba8e7cf710d4bd3a7fc7"
+    },
+    {
+      "path": "BuddyCheck.h",
+      "bytes": 342,
+      "sha256": "3ace8d8b4d785ff362a38660c155830a72d81f751836193d8a47d7001a1a39a5"
+    },
+    {
+      "path": "BuddyShaders.metal",
+      "bytes": 344,
+      "sha256": "b7b5cb23330f10b3ad20e7323a55d2f5727a1b38623ddb79f68897743fcc4d56"
+    },
+    {
+      "path": "build-macos.py",
+      "bytes": 4826,
+      "sha256": "d1f8a10886b48a19453761cef2bbaee8ea16be4fd5bf2ab10b19a7a896cc39f8"
+    },
+    {
+      "path": "launchd.plist",
+      "bytes": 594,
+      "sha256": "58a2adbd450acee7b270c6498d5902ee1e9f7b3a9169a2529943cb3b94f06bf7"
+    },
+    {
+      "path": "registrar-entitlements.plist",
+      "bytes": 547,
+      "sha256": "3f460ab656e62d6cdc77a6d798194368e7166e06fb044aec83579d835a1a30ca"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5870,
+      "sha256": "6a921701ab440cd25fa971d78f8fd26494e69f7c882923e355516de9f0e5afc5"
+    },
+    {
+      "path": "test_checker.c",
+      "bytes": 1303,
+      "sha256": "f8280a10aa33cff477fd7fe2fed83fb695b15ebb76bb7daaa27eefa572204c87"
+    },
+    {
+      "path": "test_status.c",
+      "bytes": 1241,
+      "sha256": "0892b1a674aa3b37dfed57d6898336293e59e42215afcd12076025209186d6ac"
+    },
+    {
+      "path": "validate-source.py",
+      "bytes": 2464,
+      "sha256": "146bf0c3b21f6523fbec9eb0748746d79758ca2e0e3a3e1777604bfffc7cea1f"
+    },
+    {
+      "path": "freeze-source.py",
+      "bytes": 1508,
+      "sha256": "a545d65a23f4937aa1d0713cab7625d400031a758989e7eefe6ab39a11d0d88f"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "bytes": 1144,
+      "sha256": "6df8695df8c21cf9c169ee15d28a21832c38476a899b0c071fd2a6da737b2754"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-1024@1x.png",
+      "bytes": 1636539,
+      "sha256": "ee516a5a97ee6e84de2bacf923bc293781d7e53a93e6558628fd857252a5cf49"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-20@2x.png",
+      "bytes": 7730,
+      "sha256": "613e1402738a72d6a8fda028d6604abcb6ae8f4eec4f91627ccfb78d4ad26d76"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-20@3x.png",
+      "bytes": 15225,
+      "sha256": "9ddf061056bba90242072c2f925f8647042888d3d6f3ebcad6ef85b021376e83"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-29@2x.png",
+      "bytes": 14427,
+      "sha256": "c640e02674dad7d2380e473c29823883b7a1362a236edc0b077bc45e81932cad"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-29@3x.png",
+      "bytes": 27490,
+      "sha256": "2c8ea6939779255e551208db07f73268d021e54c485679955101e6069b7cf56f"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-40@2x.png",
+      "bytes": 23218,
+      "sha256": "3bdb83943346669ea49bc47636fb78c4c4609cba170265fd95c8f7b4ad393106"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-40@3x.png",
+      "bytes": 44602,
+      "sha256": "d0348fc73bd3294dbc96de3b3c525adba2b04c99c50359ad4873ca6f2a710221"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-60@2x.png",
+      "bytes": 43973,
+      "sha256": "032152e58dba0fb964877a2eab1be68cb5b1b951ef4363493fea07abfc47be4e"
+    },
+    {
+      "path": "Assets.xcassets/AppIcon.appiconset/icon-60@3x.png",
+      "bytes": 88886,
+      "sha256": "dac9684860804c6461f2cffc043e26e8b08e01f31b95599fc55fbf28ee3d0981"
+    },
+    {
+      "path": "Assets.xcassets/Contents.json",
+      "bytes": 40,
+      "sha256": "024743a8a079a91e13f392b07559d0405d348a394d16e7976289123294eba1a2"
+    }
+  ],
+  "originalBaseFiles": {
+    "main.m": "3ba2cfc7d32ac364af328933672f724f83bd8f76f93927dee4848a258aa2de54",
+    "BuddyCheck.c": "26ed75c6268da602ade2769e31d6d9edeaa3d99c05ccba8e7cf710d4bd3a7fc7",
+    "BuddyCheck.h": "3ace8d8b4d785ff362a38660c155830a72d81f751836193d8a47d7001a1a39a5",
+    "BuddyShaders.metal": "b7b5cb23330f10b3ad20e7323a55d2f5727a1b38623ddb79f68897743fcc4d56",
+    "build-macos.py": "e79c52b48cde3c19ad22186e3d3f4a94711f33ca84e02aaa7ed867854d253389"
+  },
+  "validation": {
+    "path": "validation-v1/result.json",
+    "sha256": "9091ef7fe13019bef7fa5662cb9f193e63882e1d8d9a1f4c179a0cd156616c40",
+    "actualIOSCompile": false
+  },
+  "readOnlyDiscovery": {
+    "target-cache-discovery": "f40ddd9fd0f831fa1fcb195bf7097b6e2a009f3df55eb112926347c7a90add6c",
+    "target-container-discovery": "4356385e1bba5f639c35ca1cb573d8ca7d4e8c299566a7f84cb3e6cde40e47d9"
+  },
+  "phoneOperated": false,
+  "actualIOSCompile": false,
+  "actualIOSSigning": false,
+  "nativeRegistrationProven": false
+}
