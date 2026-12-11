@@ -42,8 +42,10 @@ static void g36_observer_stopped(void){
 static int g36_runtime_fail(unsigned stage,unsigned error){
  if(!g36_runtime_mode())return 0;
  uint64_t expected=0,value=((uint64_t)stage<<32)|error;
- if(__atomic_compare_exchange_n(&g36_terminal_failure,&expected,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+ if(__atomic_compare_exchange_n(&g36_terminal_failure,&expected,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+  ziyi_gpu_diag_boot(g36_reserved_epoch,stage,error);
   printf("ZIYI G36 terminal failure stage%u error%u; BSD software fallback, borrowers retained\n",stage,error);
+ }
  return 0;
 }
 static uint64_t g36_runtime_root(void){
@@ -5578,7 +5580,7 @@ __attribute__((noinline)) static int g36_boot_handoff(void*ctx){
  /* Stock KGSL d70a6765 A662: GMEM1.5MiB, bankbit15. The first profile
   * explicitly disables GMEM rendering/UBWC in Turnip; no usable UCHE GMEM
   * alias or compression version is advertised by these zero fields. */
- const struct zrb_device_facts f={0x06060201,1572864,0,0x1ffffffff000ull,15,0,0,0};
+ const struct zrb_device_facts f={0x06060201,1572864,0,0x1fffffffff000ull,15,0,0,0};
  if(!ziyi_gpu_runtime_set_device_info(&f)){g36_handoff_failed=1;return g36_runtime_fail(G36_FAIL_DEVICE_FACTS,1);}
  __atomic_store_n(&g36_transferred,1,__ATOMIC_RELEASE);
  printf("ZIYI G36 runtime retained epoch%llx; BO/map/queue ready, Metal not yet published\n",g36_reserved_epoch);

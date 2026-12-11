@@ -202,7 +202,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeBoot.h",
-      "sha256": "c7726e23b5edb57ba64714dbe8d2f869382567b68e95b1ddc467c1f3b4674497"
+      "sha256": "bea598fc285f03342d2f7e99ab1bcffe9b219a78dc8c8ca4838d957d8914c9e7"
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeCore.c",
@@ -218,11 +218,11 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
-      "sha256": "d80f7c6371d6de9d6cc0a010f8a01682522e76914352455942ffb073f5dec613"
+      "sha256": "dc99b3f099094b7881fbf45506ca3dd54ca8df4d6ba7b30eb8a3a5135f2a2153"
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
-      "sha256": "0399f542bb2296319cf2e34a0cf934690896e74aa4c77358a9ed477d5244390a"
+      "sha256": "6ef283ec9646bac4a5a333e66bc18d6fdf92de95903f8d0c497363a12b61cdb0"
     },
     {
       "path": "iokit/Kernel/cpu_page_policy.c",
@@ -238,7 +238,7 @@
     },
     {
       "path": "bsd/dev/ziyi_g24_native.inc",
-      "sha256": "5ee4f34287015fbc0365293390d5021597a3bde85c8ac5ec8c6e9027de4d9a45"
+      "sha256": "fb23b074bbe8ff502951ebf3dc85d2263217b9f906bbf114d0e5a5e68646690c"
     },
     {
       "path": "bsd/dev/ziyi_gpu_probe.c",
@@ -251,6 +251,34 @@
     {
       "path": "bsd/dev/ziyi_g23_native.inc",
       "sha256": "6ff0dd1a612099ee1e359b098e85f78d99fdde8b547356211f5936c79c8dd050"
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets.c",
+      "sha256": "cf2ace1a8d416fc52364941d1307eb0dc488284dde37afb65d3eb1c09896afe6"
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets.h",
+      "sha256": "8a8dd08bf3430ab31e09dc7470f3048c19c98541f705f8cc87722fc9d77215b5"
+    },
+    {
+      "path": "bsd/dev/ziyi_g36_assets/assets_adt.c",
+      "sha256": "8d53f7e1b82c75e5352a7aac73c03bd9c1275eaa6fe1ba896c8faff5ed4dc1b4"
+    },
+    {
+      "path": "iokit/Kernel/GPUStatus.h",
+      "sha256": "f98b6ffce59ee59b63bd8c3ea32412cf9b09e942f2dadfccf88b0ff45b268267"
+    },
+    {
+      "path": "iokit/Kernel/ZiyiGPUHud.h",
+      "sha256": "05434bc9b243baf4926c85bed8c2bc8def31a2f039538a97358de71ab398f464"
+    },
+    {
+      "path": "iokit/Kernel/arm/SweetFramebuffer.cpp",
+      "sha256": "ed4bd96f83850b3841746240f0d3216de4f5764843a1824f0a5a91048bbe4fe5"
+    },
+    {
+      "path": "pexpert/arm/pe_serial.c",
+      "sha256": "4d90d6b1cdc4d6e803559cbdb6bf08c2af68c2fca357ecd5fe1a328338a1fb47"
     }
   ]
 }

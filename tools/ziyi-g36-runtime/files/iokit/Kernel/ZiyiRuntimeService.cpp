@@ -3,6 +3,7 @@
  * No Apple private vtable/class size declaration is imported or guessed.
  */
 #include "ZiyiRuntimeBoot.h"
+#include "GPUStatus.h"
 #include "NativeAdrenoABI.h"
 #include <IOKit/IOService.h>
 #include <IOKit/IOUserClient.h>
@@ -51,7 +52,7 @@ AGXAccelerator *published;
 bool classInitializationAttempted;
 unsigned publicationStage,classStage,classPresent,classOwned;
 uint32_t publicationCode,classCode;
-int publicationRefused(unsigned stage,uint32_t code){publicationStage=stage;publicationCode=code;return 0;}
+int publicationRefused(unsigned stage,uint32_t code){publicationStage=stage;publicationCode=code;ziyi_gpu_diag_publication(stage,code);return 0;}
 int processPids[2];
 const OSMetaClass *findClass(const char *name){
  const OSSymbol*s=OSSymbol::withCString(name);if(!s)return nullptr;
@@ -183,7 +184,26 @@ extern "C" int ziyi_gpu_runtime_publish_with_bundle(const char*basename){
  }
  if(!service->attach(provider)){service->release();return publicationRefused(9,kIOReturnNoResources);}
  if(!service->start(provider)){service->detach(provider);service->release();return publicationRefused(10,kIOReturnNotReady);}
- published=service;service->registerService();publicationStage=11;publicationCode=0;
+ published=service;service->registerService();publicationStage=11;publicationCode=0;ziyi_gpu_diag_published();
  IOLog("ZIYI G36 real NativeAdreno runtime service published; Metal proof pending GPUBuddy\n");
  return 1;
+}
+
+/* Diagnostics and the verified app's location do not depend on accelerator
+ * publication, class initialization or a GPU lock. Registry data is copied. */
+extern "C" void ziyi_gpu_diag_publish_snapshot(void){
+ IORegistryEntry*root=IORegistryEntry::getRegistryRoot();if(!root)return;
+ gpd_status status{};gpd_facts facts{};ziyi_gpu_diag_snapshot(&status);ziyi_gpu_diag_facts(&facts);
+ root->setProperty(GPD_STATUS_PROPERTY,&status,(unsigned)sizeof(status));
+ root->setProperty("ZiyiGPUDeviceFacts",&facts,(unsigned)sizeof(facts));
+}
+extern "C" int ziyi_gpu_diag_app(const char*path,const uint8_t binary[32],const uint8_t info[32]){
+ const char prefix[]="/Applications/GPUBuddy-g36-";
+ if(!path||!binary||!info||strncmp(path,prefix,sizeof(prefix)-1))return 0;
+ const char*p=path+sizeof(prefix)-1;for(unsigned i=0;i<8;i++)if(!((p[i]>='0'&&p[i]<='9')||(p[i]>='a'&&p[i]<='f')))return 0;
+ if(strcmp(p+8,".app"))return 0;
+ IORegistryEntry*root=IORegistryEntry::getRegistryRoot();if(!root)return 0;
+ if(!root->setProperty(GPD_APP_BINARY_HASH_PROPERTY,binary,32)||!root->setProperty(GPD_APP_INFO_HASH_PROPERTY,info,32)||
+    !root->setProperty(GPD_APP_PATH_PROPERTY,path))return 0;
+ ziyi_gpu_diag_mark_assets();ziyi_gpu_diag_publish_snapshot();return 1;
 }

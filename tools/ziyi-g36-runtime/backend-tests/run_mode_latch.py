@@ -61,7 +61,9 @@ latch='''#include <stdint.h>
 #include <stdlib.h>
 #define CHECK(x) do{if(!(x))abort();}while(0)
 static unsigned mode=2,g36_transferred,g36_reserve_failed,g36_handoff_failed,sleeps,starts,ready;
-static uint64_t g36_terminal_failure;
+static uint64_t g36_terminal_failure,g36_reserved_epoch=7;
+static unsigned diag_calls;
+static void ziyi_gpu_diag_boot(uint64_t e,unsigned s,unsigned x){CHECK(e==7&&s&&x);diag_calls++;}
 static int g36_runtime_mode(void){return mode==2;}
 static int ziyi_gpu_runtime_ready(void){return ready;}
 static void ziyi_gpu_probe_start(void){starts++;}
@@ -71,7 +73,7 @@ int main(void){
  CHECK(!g36_runtime_boot_state());g36_runtime_fail(1,23);CHECK(g36_runtime_boot_state()==-1);
  g36_runtime_fail(2,99);CHECK(g36_terminal_failure==((1ull<<32)|23));
  CHECK(!ziyi_gpu_runtime_wait_for_boot()&&starts==1&&sleeps==0);
- g36_terminal_failure=0;mode=1;g36_runtime_fail(3,99);CHECK(!g36_terminal_failure);
+ g36_terminal_failure=0;mode=1;g36_runtime_fail(3,99);CHECK(!g36_terminal_failure&&diag_calls==1);
  mode=2;CHECK(!ziyi_gpu_runtime_wait_for_boot()&&sleeps==12000&&g36_runtime_boot_state()==-1);
  g36_terminal_failure=0;g36_transferred=ready=1;sleeps=0;
  CHECK(!ziyi_gpu_runtime_wait_for_boot()&&!sleeps&&g36_runtime_boot_state()==1);

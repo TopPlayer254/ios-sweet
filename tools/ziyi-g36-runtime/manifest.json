@@ -335,8 +335,8 @@
       "path": "iokit/Kernel/ZiyiRuntimeBoot.h",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "c7726e23b5edb57ba64714dbe8d2f869382567b68e95b1ddc467c1f3b4674497",
-      "bytes": 4207
+      "afterSHA256": "bea598fc285f03342d2f7e99ab1bcffe9b219a78dc8c8ca4838d957d8914c9e7",
+      "bytes": 4349
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeCore.c",
@@ -363,15 +363,15 @@
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "d80f7c6371d6de9d6cc0a010f8a01682522e76914352455942ffb073f5dec613",
-      "bytes": 9885
+      "afterSHA256": "dc99b3f099094b7881fbf45506ca3dd54ca8df4d6ba7b30eb8a3a5135f2a2153",
+      "bytes": 11221
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "0399f542bb2296319cf2e34a0cf934690896e74aa4c77358a9ed477d5244390a",
-      "bytes": 18388
+      "afterSHA256": "6ef283ec9646bac4a5a333e66bc18d6fdf92de95903f8d0c497363a12b61cdb0",
+      "bytes": 23715
     },
     {
       "path": "iokit/Kernel/cpu_page_policy.c",
@@ -398,8 +398,8 @@
       "path": "bsd/dev/ziyi_g24_native.inc",
       "new": false,
       "beforeSHA256": "b4622ee8111332f2bc2296322aef96bb71926fc59b710834090e78249e65e068",
-      "afterSHA256": "5ee4f34287015fbc0365293390d5021597a3bde85c8ac5ec8c6e9027de4d9a45",
-      "bytes": 431466
+      "afterSHA256": "fb23b074bbe8ff502951ebf3dc85d2263217b9f906bbf114d0e5a5e68646690c",
+      "bytes": 431525
     },
     {
       "path": "bsd/dev/ziyi_gpu_probe.c",
@@ -419,15 +419,15 @@
       "path": "bsd/dev/ziyi_g36_assets/assets.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "1d6835bcc9fadf5d134fa96b072fcd2f2ce9ac53ed0f08d4e8811028bbd3bc0f",
-      "bytes": 9670
+      "afterSHA256": "cf2ace1a8d416fc52364941d1307eb0dc488284dde37afb65d3eb1c09896afe6",
+      "bytes": 10147
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets.h",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "f6221b1d2b3723c4b06aa36f47853b4e771fa4f515e4abce29f531f2d6ff27bb",
-      "bytes": 2675
+      "afterSHA256": "8a8dd08bf3430ab31e09dc7470f3048c19c98541f705f8cc87722fc9d77215b5",
+      "bytes": 2889
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_vfs.c",
@@ -447,8 +447,8 @@
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "5873380e8aecee675770381fe529853b2323eff3444f491c9c29338f6081836a",
-      "bytes": 9527
+      "afterSHA256": "8d53f7e1b82c75e5352a7aac73c03bd9c1275eaa6fe1ba896c8faff5ed4dc1b4",
+      "bytes": 10906
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.h",
@@ -512,6 +512,34 @@
       "beforeSHA256": "dc01b12e72545fcea573b071023d8ea1fcb1321298dfc293fcb551a1be9681c0",
       "afterSHA256": "6ff0dd1a612099ee1e359b098e85f78d99fdde8b547356211f5936c79c8dd050",
       "bytes": 6223
+    },
+    {
+      "path": "iokit/Kernel/GPUStatus.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "f98b6ffce59ee59b63bd8c3ea32412cf9b09e942f2dadfccf88b0ff45b268267",
+      "bytes": 2975
+    },
+    {
+      "path": "iokit/Kernel/arm/SweetFramebuffer.cpp",
+      "new": false,
+      "beforeSHA256": "66176b469e1eacfd0a386db7c087b4615880eac4cd2242c325948adcf079a8c2",
+      "afterSHA256": "ed4bd96f83850b3841746240f0d3216de4f5764843a1824f0a5a91048bbe4fe5",
+      "bytes": 22316
+    },
+    {
+      "path": "pexpert/arm/pe_serial.c",
+      "new": false,
+      "beforeSHA256": "f18e9151852f64a12876ecf82f3a22b08d5e3175169b627d3db53c740b5af382",
+      "afterSHA256": "4d90d6b1cdc4d6e803559cbdb6bf08c2af68c2fca357ecd5fe1a328338a1fb47",
+      "bytes": 39770
+    },
+    {
+      "path": "iokit/Kernel/ZiyiGPUHud.h",
+      "new": true,
+      "beforeSHA256": null,
+      "afterSHA256": "05434bc9b243baf4926c85bed8c2bc8def31a2f039538a97358de71ab398f464",
+      "bytes": 5701
     }
   ],
   "baselineSourcePins": {
@@ -632,7 +660,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "439a78f0f4dfa3754f9241d7278ad0ff2d5a41f73d2aba91fc5946f122a7110a",
+  "patchSHA256": "3794c7ecfbd3c03ec1e57da3604e111cb2fcc58f15ed704a998d117e1943d2dd",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -660,10 +688,22 @@
   "nativeRuntimeProven": false,
   "integrationInputs": [
     {
-      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-publish-reuse-stage-v1\\source-manifest.json",
-      "sha256": "bb05d19106c0de8d1b6ff069ac83e7f8fc4a33828bb6daa5e100fd634d272351",
-      "directory": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261206-g36-publish-reuse-stage-v1\\files"
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261211-g37-status-runtime-stage-v1\\source-manifest.json",
+      "sha256": "ef086dbb0c77cbaea37da1aa81b8724d1a270f8a3a73d5d1338da4a7237d9ad7"
+    },
+    {
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261211-g37-independent-assets-stage-v1\\source-manifest.json",
+      "sha256": "7befd47f0dea6f9ba3ec4978d5d0fb03e8c3211538c7777685c946a2e428a18a"
+    },
+    {
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\ports\\ziyi-ios-sweet\\gpu-hud-20261211\\manifest.json",
+      "sha256": "0f18cb63d9e1365dd8d543b42c563240d2b50ca194aed3efd44288890714101d"
+    },
+    {
+      "manifest": "C:\\Users\\rvc\\Documents\\ChatGPT\\Ziyi_WoA\\Artifacts\\ziyi\\ios-sweet\\20261211-g37-delivery-receipt-guard-stage-v1\\source-manifest.json",
+      "sha256": "7c53d2fe477b57295d838b6f5fc57ca004d75288b94caa9643288a3d95036d80"
     }
   ],
-  "publicationParent": "eaa1acafbf1a8b643c29d7ea87077e6e79968293"
+  "publicationParent": "532ea1a254caa85a688ff35897383e54ae8a9512",
+  "diagnosticsScope": "G37 independent GPU Buddy registration, strict device facts and bounded CPU kernel HUD; native pending"
 }

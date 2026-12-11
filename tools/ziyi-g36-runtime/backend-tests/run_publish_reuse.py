@@ -1,4 +1,4 @@
-"""Actual reuse/publisher functions with explicit OS/VFS peers; not native proof."""
+"""G37 actual reuse/publisher with explicit OS/VFS/diagnostics peers; not native proof."""
 from pathlib import Path
 import argparse,json,hashlib,os,subprocess
 
@@ -64,6 +64,10 @@ int main(void){struct av_context c={0};fixture.count=2;strcpy(fixture.plugin_nam
 #define CHECK(x) do{if(!(x))abort();}while(0)
 enum{kOSReturnSuccess=0,kIOReturnSuccess=0,kIOReturnNotReady=1,kIOReturnBadArgument=2,kIOReturnNoMemory=3,kIOReturnNoResources=4,NativeAdrenoMethodGetDeviceInfo=15,NativeAdrenoDeviceClientIova=1};
 static unsigned failAt,releaseCount,detachCount,registerCount,initCalls;
+static unsigned diagnosticRefusals,diagnosticSuccesses,diagnosticStage;
+static uint32_t diagnosticCode;
+static void ziyi_gpu_diag_publication(unsigned stage,uint32_t code){diagnosticRefusals++;diagnosticStage=stage;diagnosticCode=code;}
+static void ziyi_gpu_diag_published(){diagnosticSuccesses++;}
 struct OSMetaClass {static void*preModLoad(const char*){return failAt==40?nullptr:(void*)1;}static uint32_t postModLoad(void*){return failAt==41?0xdead:0;}};
 static OSMetaClass m[5];
 static const OSMetaClass*registry[4];
@@ -85,15 +89,15 @@ static int ziyi_gpu_runtime_ready(){return failAt!=12;}
 static int ziyi_gpu_runtime_method(unsigned,const void*,size_t,void*out,size_t*bytes){if(failAt==2)return 99;auto*f=(NativeAdrenoAbiDeviceInfo*)out;f->chip_id=0x06060201;f->flags=failAt==3?0:1;*bytes=sizeof(*f);return 0;}
 static void IOLog(const char*,...){}
 '''+function(ss,'int publicationRefused(')+function(ss,'bool validBundle(')+function(ss,'bool initializeClasses(')+function(ss,'extern "C" int ziyi_gpu_runtime_publish_with_bundle(')+r'''
-static void reset(void){if(published){delete published;published=nullptr;}memset(registry,0,sizeof(registry));classInitializationAttempted=false;publicationStage=classStage=classPresent=classOwned=publicationCode=classCode=0;failAt=releaseCount=detachCount=registerCount=initCalls=0;}
-int main(){const char*name="NativeAdrenoMetal-g36-0123abcd";for(unsigned stage=1;stage<=10;stage++){reset();failAt=stage==1?12:stage==4?40:stage;CHECK(!ziyi_gpu_runtime_publish_with_bundle(name));CHECK(publicationStage==stage&&!published&&!registerCount);if(stage>=7)CHECK(releaseCount==1);if(stage==10)CHECK(detachCount==1);}
- reset();CHECK(!ziyi_gpu_runtime_publish_with_bundle("Other")&&publicationStage==1);reset();CHECK(ziyi_gpu_runtime_publish_with_bundle(name)&&publicationStage==11&&registerCount==1&&classStage==8);CHECK(!ziyi_gpu_runtime_publish_with_bundle(name)&&publicationStage==1&&registerCount==1);
+static void reset(void){if(published){delete published;published=nullptr;}memset(registry,0,sizeof(registry));classInitializationAttempted=false;publicationStage=classStage=classPresent=classOwned=publicationCode=classCode=0;failAt=releaseCount=detachCount=registerCount=initCalls=diagnosticRefusals=diagnosticSuccesses=diagnosticStage=diagnosticCode=0;}
+int main(){const char*name="NativeAdrenoMetal-g36-0123abcd";for(unsigned stage=1;stage<=10;stage++){reset();failAt=stage==1?12:stage==4?40:stage;CHECK(!ziyi_gpu_runtime_publish_with_bundle(name));CHECK(publicationStage==stage&&!published&&!registerCount);CHECK(diagnosticRefusals==1&&diagnosticStage==stage&&diagnosticCode==publicationCode&&!diagnosticSuccesses);if(stage>=7)CHECK(releaseCount==1);if(stage==10)CHECK(detachCount==1);}
+ reset();CHECK(!ziyi_gpu_runtime_publish_with_bundle("Other")&&publicationStage==1);reset();CHECK(ziyi_gpu_runtime_publish_with_bundle(name)&&publicationStage==11&&registerCount==1&&classStage==8);CHECK(!diagnosticRefusals&&diagnosticSuccesses==1);CHECK(!ziyi_gpu_runtime_publish_with_bundle(name)&&publicationStage==1&&registerCount==1);CHECK(diagnosticRefusals==1&&diagnosticStage==1&&diagnosticSuccesses==1);
  reset();for(unsigned i=0;i<4;i++)registry[i]=&m[i];CHECK(initializeClasses()&&classStage==2&&classPresent==4&&classOwned==4&&!initCalls);
  reset();registry[0]=&m[4];CHECK(!initializeClasses()&&classStage==2&&classPresent==1&&!classOwned);
  reset();classInitializationAttempted=true;CHECK(!initializeClasses()&&classStage==3&&!initCalls);
  reset();failAt=41;CHECK(!initializeClasses()&&classStage==6&&classCode==0xdead);
  reset();failAt=42;CHECK(!initializeClasses()&&classStage==7&&!classPresent);
- reset();puts("G36_ACTUAL_PUBLISHER_STAGES_PASS tenRefusals success classCollision postModCode preexistingIdentity boundedLifecycle IOKitPeers");}
+ reset();puts("G37_ACTUAL_PUBLISHER_STAGES_PASS tenRefusals success classCollision postModCode preexistingIdentity boundedLifecycle diagnosticRefusalAndSuccessCallbacks IOKitPeers");}
 '''
     (out/'publisher.cpp').write_text(cpp)
     env=dict(os.environ);cc=Path(a.cc)
@@ -107,7 +111,7 @@ int main(){const char*name="NativeAdrenoMetal-g36-0123abcd";for(unsigned stage=1
         for label,args in [('compile',cmd),('run',[str(exe)])]:
             q=subprocess.run(args,env=env,capture_output=True,text=True);(out/(unit+'-'+label+'.log')).write_text(q.stdout+q.stderr);assert not q.returncode,q.stdout+q.stderr
         commands.append(cmd)
-    (out/'audit.json').write_text(json.dumps(dict(result='G36_ACTUAL_REUSE_AND_PUBLISHER_POLICY_MODELS_PASS',OSVFSIOKitPeers=True,capsuleValidatorMocked=True,sourceSHA256={str(p.relative_to(a.source_root)):hashlib.sha256(p.read_bytes()).hexdigest()for p in [vfs,svc]},commands=commands,nativeExecution=False,phoneOperated=False),indent=2)+'\n')
-    print('G36_ACTUAL_REUSE_AND_PUBLISHER_POLICY_MODELS_PASS')
+    (out/'audit.json').write_text(json.dumps(dict(result='G37_ACTUAL_REUSE_AND_PUBLISHER_POLICY_MODELS_PASS',OSVFSIOKitPeers=True,diagnosticsCallbacksAsserted=True,capsuleValidatorMocked=True,sourceSHA256={str(p.relative_to(a.source_root)):hashlib.sha256(p.read_bytes()).hexdigest()for p in [vfs,svc]},commands=commands,nativeExecution=False,phoneOperated=False),indent=2)+'\n')
+    print('G37_ACTUAL_REUSE_AND_PUBLISHER_POLICY_MODELS_PASS')
 
 if __name__=='__main__':main()

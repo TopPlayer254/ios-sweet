@@ -43,7 +43,7 @@ int g36_assets_validate(const void*input,size_t n,const uint8_t expected[32],str
  const uint8_t*b=input;uint8_t digest[32];g36_sha256(b,n,digest);if(memcmp(digest,expected,32))return G36_ASSET_HASH;
  uint32_t count=a32(b+24),flags=a32(b+32);uint64_t start=128+(uint64_t)count*320;
  if(memcmp(b,"G36ASST1",8)||a32(b+8)!=1||a32(b+12)!=128||a64(b+16)!=n||!count||count>G36_ASSET_MAX_ENTRIES||a32(b+28)!=320||
-  flags>2||a32(b+36)||a64(b+40)!=(uint64_t)count*320||a64(b+48)!=start||a64(b+56)||start>n)return G36_ASSET_WIRE;
+  flags>3||a32(b+36)||a64(b+40)!=(uint64_t)count*320||a64(b+48)!=start||a64(b+56)||start>n)return G36_ASSET_WIRE;
  g36_sha256(b+128,(size_t)count*320,digest);if(memcmp(digest,b+96,32))return G36_ASSET_HASH;
  struct g36_asset_view v={0};v.blob=b;v.bytes=n;v.count=count;v.flags=flags;memcpy(v.asset_id,b+64,32);memcpy(v.capsule_sha,expected,32);
  a_name(v.plugin_name,"NativeAdrenoMetal-g36-",v.asset_id,"");a_name(v.bundle_basename,"NativeAdrenoMetal-g36-",v.asset_id,".bundle");
@@ -51,7 +51,7 @@ int g36_assets_validate(const void*input,size_t n,const uint8_t expected[32],str
  char metal[128]="/System/Library/Extensions/",app[128]="/Applications/",marker[128]="/System/Library/Extensions/";
  strcat(metal,v.bundle_basename);strcat(app,v.app_basename);strcat(marker,flags==2?"NativeAdrenoMetal.publish":v.marker_basename);
  struct g36_sha identity;g36_sha_init(&identity);g36_sha_update(&identity,"G36-ASSET-ID-v1",16);
- uint64_t cursor=start;unsigned files=0,infos=0,roots=0,phase=0,commits=0;
+ uint64_t cursor=start;unsigned files=0,infos=0,roots=0,phase=0,commits=0,auxiliary=0;
  for(unsigned i=0;i<count;i++){
   const uint8_t*p=b+128+(size_t)i*320;uint32_t kind=a32(p),mode=a32(p+4),len=a32(p+56);uint64_t bytes=a64(p+8),off=a64(p+16);
   const char*path=(const char*)p+64;
@@ -59,6 +59,14 @@ int g36_assets_validate(const void*input,size_t n,const uint8_t expected[32],str
   for(unsigned j=0;j<i;j++)if(a_equal_fold(path,(const char*)(b+128+(size_t)j*320+64)))return G36_ASSET_COLLISION;
   int root=!strcmp(path,metal)||!strcmp(path,app);const char*rel=a_relative(path,metal);char label='M';
   if(!rel){rel=a_relative(path,app);label='A';}
+  int aux=0;
+  if(flags==G36_ASSET_DIAGNOSTIC_MARKER&&!strcmp(path,G36_REGISTRAR_PATH)){
+   aux=1;rel="Registrar";label='R';if(kind!=G36_ASSET_FILE||mode!=0755)return G36_ASSET_PATH;
+  }
+  if(flags==G36_ASSET_DIAGNOSTIC_MARKER&&!strcmp(path,G36_REGISTRATION_JOB_PATH)){
+   aux=2;rel="LaunchDaemon";label='D';if(kind!=G36_ASSET_FILE||mode!=0644)return G36_ASSET_PATH;
+  }
+  auxiliary|=(unsigned)aux;
   if(kind==G36_ASSET_COMMIT){
    if(!flags||i+1!=count||strcmp(path,marker)||mode!=0644||bytes!=80)return G36_ASSET_PATH;
    commits++;
@@ -86,7 +94,7 @@ int g36_assets_validate(const void*input,size_t n,const uint8_t expected[32],str
   }
   /* Every parent below the two existing system directories must be an earlier
    * explicit directory entry. No inferred mkdir -p or arbitrary ancestor. */
-  if(!root&&kind!=G36_ASSET_COMMIT){
+  if(!root&&kind!=G36_ASSET_COMMIT&&!aux){
    size_t slash=(size_t)(strrchr(path,'/')-path);int found=0;
    for(unsigned j=0;j<i;j++){
     const uint8_t*q=b+128+(size_t)j*320;const char*parent=(const char*)q+64;
@@ -96,7 +104,8 @@ int g36_assets_validate(const void*input,size_t n,const uint8_t expected[32],str
   }
  }
  g36_sha_final(&identity,digest);
- if(cursor!=n||roots!=3||files<4||infos!=2||commits!=(flags?1u:0u)||memcmp(digest,v.asset_id,32))return G36_ASSET_WIRE;
+ if(cursor!=n||roots!=3||files<4||infos!=2||commits!=(flags?1u:0u)||
+    auxiliary!=(flags==G36_ASSET_DIAGNOSTIC_MARKER?3u:0u)||memcmp(digest,v.asset_id,32))return G36_ASSET_WIRE;
  *out=v;return 0;
 }
 static int a_fail(struct g36_asset_receipt*r,unsigned code,int native){r->failed_state=r->state;r->state=G36_ASSET_REFUSED;r->error=code;r->native_error=(uint32_t)native;return(int)code;}

@@ -309,6 +309,18 @@ jobs:
       - name: G36 actual read-only reuse and publication-stage sanitizers
         run: python3 tools/ziyi-g36-runtime/backend-tests/run_publish_reuse.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g36-publish-reuse
 
+      - name: G37 actual runtime status and strict facts sanitizers
+        run: python3 tools/ziyi-g36-runtime/backend-tests/run_runtime_diagnostics.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g37-runtime-diagnostics
+
+      - name: G37 exact independent delivery and app metadata sanitizers
+        run: python3 tools/ziyi-g36-runtime/backend-tests/run_independent_delivery.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g37-independent-delivery
+
+      - name: G37 actual capsule parser and legacy compatibility sanitizers
+        run: python3 tools/ziyi-g36-runtime/backend-tests/gpu-diagnostic-delivery-20261211/test-host.py --source-root tools/ziyi-g36-runtime/files --cc cc --out u1-evidence/g37-capsule
+
+      - name: G37 actual HUD and console flood sanitizers
+        run: python3 tools/ziyi-g36-runtime/backend-tests/run_hud.py --source-root tools/ziyi-g36-runtime/files --fixtures tools/ziyi-g36-runtime/backend-tests/hud --cc cc --out u1-evidence/g37-hud
+
       - name: Build
         working-directory: dxb
         env:
@@ -329,6 +341,9 @@ jobs:
 
       - name: Audit G35 preservation and exact G36 overlay
         run: python3 tools/ziyi-g36-runtime/audit_overlay.py
+
+      - name: G37 exact linked kernel diagnostics
+        run: python3 tools/ziyi-g36-runtime/backend-audit/audit_diagnostics.py --package tools/ziyi-g36-runtime --xnu dxb/xnu --kernel dxb/fakeroot/System/Library/Kernels/kernel.development.sweet --out u1-evidence/g37-diagnostics-linked
 
       - name: Audit actual G36 objects linked runtime and SQE sequence
         run: |

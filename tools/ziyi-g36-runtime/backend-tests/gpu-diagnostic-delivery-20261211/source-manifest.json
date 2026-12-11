@@ -1,0 +1,31 @@
+{
+  "result": "G37_DIAGNOSTIC_DELIVERY_SOURCE_FROZEN",
+  "files": [
+    {
+      "path": "pack.py",
+      "bytes": 7114,
+      "sha256": "b7a2b1059102d9dc12b2a79b090c2f5c90bca68887c48f1b70cfc9c721ce5e5f"
+    },
+    {
+      "path": "test-host.py",
+      "bytes": 13826,
+      "sha256": "db54966594587455d8d9f0a7dffa039f076e9909daf730bca7f93f22afff5ab3"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1539,
+      "sha256": "ff479067627c574e8032906e619abac32bd0421891ad6b9ab4ba8d9c9a3023fc"
+    },
+    {
+      "path": "freeze-source.py",
+      "bytes": 747,
+      "sha256": "4a84409fa0281ec717289daded2760caab40c8655df279e48fcb165b779bb076"
+    }
+  ],
+  "predecessor": "../gpu-g36-delivery-20261203/pack.py",
+  "predecessorModified": false,
+  "phoneOperated": false,
+  "HFSWrites": false,
+  "nativeQualification": false,
+  "codeSignatureQualification": false
+}

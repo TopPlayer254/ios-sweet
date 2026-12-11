@@ -2,6 +2,12 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "GPUStatus.h"
+#ifdef __cplusplus
+extern "C" void ziyi_gpu_diag_mark_assets(void);
+#else
+void ziyi_gpu_diag_mark_assets(void);
+#endif
 #ifdef __cplusplus
 extern "C" {
 #endif

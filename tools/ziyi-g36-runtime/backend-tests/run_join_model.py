@@ -49,6 +49,7 @@ static unsigned mode=2,cpu=1,lease=1,cp=1,table=1,validation_fail,validation_n,r
 static unsigned g36_transferred,g36_observer_stop,g36_observer_ack,g36_handoff_cpu_bad,g36_handoff_live_bad;
 static uint64_t g36_reserved_epoch=7,g36_terminal_failure,ticks;
 static unsigned sleeps,pairs,pages,trigger_page,observer_running,schedule_observer,finals,handoffs,parked;
+static void ziyi_gpu_diag_boot(uint64_t e,unsigned s,unsigned x){CHECK(e==7&&s);(void)x;}
 static jmp_buf observer_exit,branch_exit;
 static int g36_runtime_mode(void){return mode==2;}
 static uint64_t g36_runtime_root(void){return 0;}

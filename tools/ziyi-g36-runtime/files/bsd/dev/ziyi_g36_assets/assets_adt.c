@@ -59,23 +59,44 @@ int ziyi_gpu_assets_register_adt(const struct g36_asset_boot_request*policy,stru
 extern int ziyi_gpu_runtime_ready(void);
 extern int ziyi_gpu_runtime_publish_with_bundle(const char*);
 extern void ziyi_gpu_runtime_print_publication_diagnostic(void);
+extern int ziyi_gpu_diag_app(const char*,const uint8_t[32],const uint8_t[32]);
 static struct g36_asset_delivery_policy delivery_policy;
 static struct g36_asset_adt_receipt delivery_adt;
 static unsigned delivery_started;
 static int delivery_authorize(void*cookie){
- if(cookie!=&delivery_policy||!delivery_policy.approve||!ziyi_gpu_runtime_ready())return EPERM;
+ /* Installation approval is bound to boot phase/root/capsule, independently
+  * of GPU readiness. Accelerator publication keeps its own strict gate. */
+ if(cookie!=&delivery_policy||!delivery_policy.approve)return EPERM;
  return delivery_policy.approve(delivery_policy.cookie,&delivery_policy);
 }
 static int delivery_publish(void*cookie,const struct g36_asset_receipt*r){
  if(delivery_authorize(cookie)||!r||r->error||
-    !((r->state==G36_ASSET_READY&&r->created==r->count)||
+    !((r->state==G36_ASSET_READY&&r->created==r->count&&!r->removed)||
       (r->state==G36_ASSET_REUSED&&!r->created&&!r->removed))||
     r->verified!=r->count||!r->count||
     memcmp(r->asset_id,delivery_policy.asset_id,32)||
     memcmp(r->capsule_sha,delivery_policy.capsule_sha,32))return EPERM;
  /* Runtime independently checks NativeAdrenoMetal-g36- followed by exactly
   * eight lower-case hex characters before registering its real service. */
- return ziyi_gpu_runtime_publish_with_bundle(r->plugin_name)?0:EIO;
+ struct g36_asset_view view;
+ if(g36_assets_validate((const void*)ml_static_ptovirt((vm_offset_t)delivery_adt.physical),
+    (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view))return EINVAL;
+ /* Bind complete installed-set cardinality to the independently validated capsule. */
+ if(r->count!=view.count)return EPERM;
+ char app[128]="/Applications/",binary_path[160],info_path[160];strlcat(app,r->app_basename,sizeof(app));
+ snprintf(binary_path,sizeof(binary_path),"%s/GPUBuddy",app);snprintf(info_path,sizeof(info_path),"%s/Info.plist",app);
+ uint8_t binary[32]={0},info[32]={0};unsigned found=0;
+ for(unsigned i=0;i<view.count;i++){
+  struct g36_asset_entry e;if(g36_assets_entry(&view,i,&e))return EINVAL;
+  if(e.kind!=G36_ASSET_FILE)continue;
+  if(!strcmp(e.path,binary_path)){memcpy(binary,e.sha,32);found|=1;}
+  if(!strcmp(e.path,info_path)){memcpy(info,e.sha,32);found|=2;}
+ }
+ if(found!=3||!ziyi_gpu_diag_app(app,binary,info))return EIO;
+ /* Not-ready is a GPU diagnostic, not an app installation failure. The real
+  * publisher still refuses and records its reason without fabricating a device. */
+ int ready=ziyi_gpu_runtime_ready();int published=ziyi_gpu_runtime_publish_with_bundle(r->plugin_name);
+ return !ready||published?0:EIO;
 }
 const struct g36_asset_adt_receipt*ziyi_gpu_assets_adt_receipt(void){return &delivery_adt;}
 int ziyi_gpu_assets_deliver_before_init(const struct g36_asset_delivery_policy*p){
@@ -94,7 +115,7 @@ int ziyi_gpu_assets_deliver_before_init(const struct g36_asset_delivery_policy*p
 }
 static int board_approve(void*cookie,const struct g36_asset_delivery_policy*p){
  if(cookie!=&delivery_adt||p!=&delivery_policy||!current_proc()||
-    current_proc()!=initproc||proc_pid(current_proc())!=1||!ziyi_gpu_runtime_ready())return EPERM;
+    current_proc()!=initproc||proc_pid(current_proc())!=1)return EPERM;
  unsigned preuser=0,assets=0;
  if(!PE_parse_boot_argn("ziyi_gpu_preuser",&preuser,sizeof(preuser))||preuser!=2||
     !PE_parse_boot_argn("ziyi_assets",&assets,sizeof(assets))||assets!=1)return EPERM;
@@ -131,7 +152,7 @@ int ziyi_gpu_assets_board_before_init(void){
  struct g36_asset_view view;
  error=g36_assets_validate((const void*)ml_static_ptovirt((vm_offset_t)delivery_adt.physical),
   (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return assets_board_return("capsule-validate",error);
- if(view.flags!=G36_ASSET_VERSIONED_MARKER)return assets_board_return("marker-policy",EPERM);
+ if(view.flags!=G36_ASSET_DIAGNOSTIC_MARKER)return assets_board_return("marker-policy",EPERM);
  memcpy(delivery_policy.asset_id,view.asset_id,32);
  error=ziyi_gpu_assets_before_init();ziyi_gpu_runtime_print_publication_diagnostic();return assets_board_return("vfs-publish",error);
 }

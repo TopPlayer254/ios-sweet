@@ -31,7 +31,7 @@
    * receives it. Both complete snapshots are private CPU buffers. */
 --- a/bsd/dev/ziyi_g24_native.inc
 +++ b/bsd/dev/ziyi_g24_native.inc
-@@ -11,6 +11,57 @@
+@@ -11,6 +11,59 @@
   uint8_t zap_backup[2][4096];
   uint32_t witness_sequence;uint8_t witness_bytes[64];
  } g24n;
@@ -66,8 +66,10 @@
 +static int g36_runtime_fail(unsigned stage,unsigned error){
 + if(!g36_runtime_mode())return 0;
 + uint64_t expected=0,value=((uint64_t)stage<<32)|error;
-+ if(__atomic_compare_exchange_n(&g36_terminal_failure,&expected,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
++ if(__atomic_compare_exchange_n(&g36_terminal_failure,&expected,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
++  ziyi_gpu_diag_boot(g36_reserved_epoch,stage,error);
 +  printf("ZIYI G36 terminal failure stage%u error%u; BSD software fallback, borrowers retained\n",stage,error);
++ }
 + return 0;
 +}
 +static uint64_t g36_runtime_root(void){
@@ -89,7 +91,7 @@
  
  /* G33 adds only the stock LPAC stream, to already owned core context 0. */
  /* PC-qualified candidate. No native adapter is connected to this module yet. */
-@@ -148,7 +199,8 @@
+@@ -148,7 +201,8 @@
     if(level==1&&index==((GC_IOVA>>21)&511))expected=(h->page[0].pa+8192)|3;
     unsigned first=(GC_IOVA>>12)&511;
     if(level==2&&index>=first&&index<first+24){unsigned n=index-first;expected=(h->page[1+n/4].pa+(n%4)*4096)|GT_LEAF_ATTR|(n>=12?0xc0:0x40);}
@@ -99,7 +101,7 @@
    }
   }
   for(unsigned i=3*4096;i<16384;i++)if(((volatile uint8_t*)t)[i]!=0xa5)return 0;
-@@ -416,9 +468,12 @@
+@@ -416,9 +470,12 @@
    }
    if(!g32_emit_record(i+2,snapshot)){__atomic_store_n(&g31.error,7,__ATOMIC_RELEASE);(void)g32_emit_record(i+2,NULL);break;}
    if(snapshot)__atomic_store_n(&g33n.armed_ack,1,__ATOMIC_RELEASE);
@@ -112,7 +114,7 @@
   thread_terminate_self();
  }
  __attribute__((noinline)) static int g31_observer_start(void*ctx){
-@@ -5415,11 +5470,133 @@
+@@ -5415,11 +5472,133 @@
  static int g35n_emit_final(void*c){(void)c;return 0;}
  #endif
  
@@ -224,7 +226,7 @@
 + /* Stock KGSL d70a6765 A662: GMEM1.5MiB, bankbit15. The first profile
 +  * explicitly disables GMEM rendering/UBWC in Turnip; no usable UCHE GMEM
 +  * alias or compression version is advertised by these zero fields. */
-+ const struct zrb_device_facts f={0x06060201,1572864,0,0x1ffffffff000ull,15,0,0,0};
++ const struct zrb_device_facts f={0x06060201,1572864,0,0x1fffffffff000ull,15,0,0,0};
 + if(!ziyi_gpu_runtime_set_device_info(&f)){g36_handoff_failed=1;return g36_runtime_fail(G36_FAIL_DEVICE_FACTS,1);}
 + __atomic_store_n(&g36_transferred,1,__ATOMIC_RELEASE);
 + printf("ZIYI G36 runtime retained epoch%llx; BO/map/queue ready, Metal not yet published\n",g36_reserved_epoch);
@@ -247,7 +249,7 @@
   g24n.w.r.epoch=s->lease_epoch;g24n.owner.owner_ctx=s;g24n.owner.owner_evidence=zg_hfi_evidence;
   if(!hop_xnu_prepare(&g24n.pages,&g24n.owner,s->lease_epoch,8))return g24n_stop(G24_E_OWNER);
   struct gc_request request={.epoch=s->lease_epoch,.hfi_pa=s->hfi_memory.page[0].pa,.pages=7,.normal_nc=1,.private_owned=1};for(unsigned i=0;i<7;i++)request.pa[i]=g24n.pages.page[i].pa;
-@@ -5441,6 +5618,7 @@
+@@ -5441,6 +5620,7 @@
   uint32_t epoch=(uint32_t)s->lease_epoch;if(!epoch)epoch=1;
   w->pixel_request=(struct gp_request){.epoch=epoch,.color_token=0xc0241001,.flush_token=0xc0241002,.ring={w->memory.ring_iova,16384,epoch,1},.target={w->memory.pixel_iova,16384,epoch,1},.fence={w->memory.fence_iova,16384,epoch,1}};
   w->r.phase=G24_READY;w->r.retained=1;g24n.prepared=1;
@@ -255,7 +257,7 @@
   printf("ZIYI G24 private NC pages8 prepared: core tables/ring/SQE/PAS metadata; no route or command yet\n");return 1;
  }
  static uint32_t g24n_record_word(const uint8_t*b,unsigned n){uint32_t x=0;for(unsigned j=0;j<4;j++)x|=(uint32_t)b[4*n+j]<<(8*j);return x;}
-@@ -5463,10 +5641,20 @@
+@@ -5463,10 +5643,20 @@
  }
  __attribute__((noinline)) int ziyi_gpu_cp_continue(void*ctx){
   if(g24n.mode!=1)return 0;if(ctx!=g24n.s||!g24n.prepared||g24n.w.r.phase!=G24_READY)return 0;
@@ -279,7 +281,7 @@
    printf("ZIYI G24 diagnostic parked with all borrowers retained; no return into GMU reset\n");
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets.c
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,146 @@
 +/* SPDX-License-Identifier: MIT */
 +#include "assets.h"
 +#include "sha256.h"
@@ -325,7 +327,7 @@
 + const uint8_t*b=input;uint8_t digest[32];g36_sha256(b,n,digest);if(memcmp(digest,expected,32))return G36_ASSET_HASH;
 + uint32_t count=a32(b+24),flags=a32(b+32);uint64_t start=128+(uint64_t)count*320;
 + if(memcmp(b,"G36ASST1",8)||a32(b+8)!=1||a32(b+12)!=128||a64(b+16)!=n||!count||count>G36_ASSET_MAX_ENTRIES||a32(b+28)!=320||
-+  flags>2||a32(b+36)||a64(b+40)!=(uint64_t)count*320||a64(b+48)!=start||a64(b+56)||start>n)return G36_ASSET_WIRE;
++  flags>3||a32(b+36)||a64(b+40)!=(uint64_t)count*320||a64(b+48)!=start||a64(b+56)||start>n)return G36_ASSET_WIRE;
 + g36_sha256(b+128,(size_t)count*320,digest);if(memcmp(digest,b+96,32))return G36_ASSET_HASH;
 + struct g36_asset_view v={0};v.blob=b;v.bytes=n;v.count=count;v.flags=flags;memcpy(v.asset_id,b+64,32);memcpy(v.capsule_sha,expected,32);
 + a_name(v.plugin_name,"NativeAdrenoMetal-g36-",v.asset_id,"");a_name(v.bundle_basename,"NativeAdrenoMetal-g36-",v.asset_id,".bundle");
@@ -333,7 +335,7 @@
 + char metal[128]="/System/Library/Extensions/",app[128]="/Applications/",marker[128]="/System/Library/Extensions/";
 + strcat(metal,v.bundle_basename);strcat(app,v.app_basename);strcat(marker,flags==2?"NativeAdrenoMetal.publish":v.marker_basename);
 + struct g36_sha identity;g36_sha_init(&identity);g36_sha_update(&identity,"G36-ASSET-ID-v1",16);
-+ uint64_t cursor=start;unsigned files=0,infos=0,roots=0,phase=0,commits=0;
++ uint64_t cursor=start;unsigned files=0,infos=0,roots=0,phase=0,commits=0,auxiliary=0;
 + for(unsigned i=0;i<count;i++){
 +  const uint8_t*p=b+128+(size_t)i*320;uint32_t kind=a32(p),mode=a32(p+4),len=a32(p+56);uint64_t bytes=a64(p+8),off=a64(p+16);
 +  const char*path=(const char*)p+64;
@@ -341,6 +343,14 @@
 +  for(unsigned j=0;j<i;j++)if(a_equal_fold(path,(const char*)(b+128+(size_t)j*320+64)))return G36_ASSET_COLLISION;
 +  int root=!strcmp(path,metal)||!strcmp(path,app);const char*rel=a_relative(path,metal);char label='M';
 +  if(!rel){rel=a_relative(path,app);label='A';}
++  int aux=0;
++  if(flags==G36_ASSET_DIAGNOSTIC_MARKER&&!strcmp(path,G36_REGISTRAR_PATH)){
++   aux=1;rel="Registrar";label='R';if(kind!=G36_ASSET_FILE||mode!=0755)return G36_ASSET_PATH;
++  }
++  if(flags==G36_ASSET_DIAGNOSTIC_MARKER&&!strcmp(path,G36_REGISTRATION_JOB_PATH)){
++   aux=2;rel="LaunchDaemon";label='D';if(kind!=G36_ASSET_FILE||mode!=0644)return G36_ASSET_PATH;
++  }
++  auxiliary|=(unsigned)aux;
 +  if(kind==G36_ASSET_COMMIT){
 +   if(!flags||i+1!=count||strcmp(path,marker)||mode!=0644||bytes!=80)return G36_ASSET_PATH;
 +   commits++;
@@ -368,7 +378,7 @@
 +  }
 +  /* Every parent below the two existing system directories must be an earlier
 +   * explicit directory entry. No inferred mkdir -p or arbitrary ancestor. */
-+  if(!root&&kind!=G36_ASSET_COMMIT){
++  if(!root&&kind!=G36_ASSET_COMMIT&&!aux){
 +   size_t slash=(size_t)(strrchr(path,'/')-path);int found=0;
 +   for(unsigned j=0;j<i;j++){
 +    const uint8_t*q=b+128+(size_t)j*320;const char*parent=(const char*)q+64;
@@ -378,7 +388,8 @@
 +  }
 + }
 + g36_sha_final(&identity,digest);
-+ if(cursor!=n||roots!=3||files<4||infos!=2||commits!=(flags?1u:0u)||memcmp(digest,v.asset_id,32))return G36_ASSET_WIRE;
++ if(cursor!=n||roots!=3||files<4||infos!=2||commits!=(flags?1u:0u)||
++    auxiliary!=(flags==G36_ASSET_DIAGNOSTIC_MARKER?3u:0u)||memcmp(digest,v.asset_id,32))return G36_ASSET_WIRE;
 + *out=v;return 0;
 +}
 +static int a_fail(struct g36_asset_receipt*r,unsigned code,int native){r->failed_state=r->state;r->state=G36_ASSET_REFUSED;r->error=code;r->native_error=(uint32_t)native;return(int)code;}
@@ -419,7 +430,7 @@
 +}
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets.h
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,51 @@
 +/* SPDX-License-Identifier: MIT */
 +#pragma once
 +#include <stddef.h>
@@ -428,8 +439,10 @@
 +#define G36_ASSET_MAX_BYTES (128u*1024u*1024u)
 +#define G36_ASSET_ENTRY_BYTES 320u
 +#define G36_ASSET_HEADER_BYTES 128u
++#define G36_REGISTRAR_PATH "/usr/libexec/ziyi-gpu-buddy-register-20261211"
++#define G36_REGISTRATION_JOB_PATH "/System/Library/LaunchDaemons/org.ziyi.gpu-buddy-register-20261211.plist"
 +enum {G36_ASSET_DIR=1,G36_ASSET_FILE=2,G36_ASSET_COMMIT=3};
-+enum {G36_ASSET_NO_MARKER=0,G36_ASSET_VERSIONED_MARKER=1,G36_ASSET_LEGACY_MARKER=2};
++enum {G36_ASSET_NO_MARKER=0,G36_ASSET_VERSIONED_MARKER=1,G36_ASSET_LEGACY_MARKER=2,G36_ASSET_DIAGNOSTIC_MARKER=3};
 +enum {G36_ASSET_OK=0,G36_ASSET_ARGUMENT,G36_ASSET_HASH,G36_ASSET_WIRE,G36_ASSET_PATH,
 + G36_ASSET_COLLISION,G36_ASSET_ORDER,G36_ASSET_NATIVE,G36_ASSET_OWNER,G36_ASSET_JOURNAL};
 +enum {G36_ASSET_NEW=0,G36_ASSET_VALIDATED,G36_ASSET_PREFLIGHT,G36_ASSET_INSTALLING,
@@ -471,7 +484,7 @@
 +int g36_assets_rollback(const void*,size_t,const uint8_t[32],const struct g36_asset_io*,struct g36_asset_receipt*);
 --- /dev/null
 +++ b/bsd/dev/ziyi_g36_assets/assets_adt.c
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,158 @@
 +/* SPDX-License-Identifier: MIT */
 +#include "assets_adt.h"
 +#include "sha256.h"
@@ -533,23 +546,44 @@
 +extern int ziyi_gpu_runtime_ready(void);
 +extern int ziyi_gpu_runtime_publish_with_bundle(const char*);
 +extern void ziyi_gpu_runtime_print_publication_diagnostic(void);
++extern int ziyi_gpu_diag_app(const char*,const uint8_t[32],const uint8_t[32]);
 +static struct g36_asset_delivery_policy delivery_policy;
 +static struct g36_asset_adt_receipt delivery_adt;
 +static unsigned delivery_started;
 +static int delivery_authorize(void*cookie){
-+ if(cookie!=&delivery_policy||!delivery_policy.approve||!ziyi_gpu_runtime_ready())return EPERM;
++ /* Installation approval is bound to boot phase/root/capsule, independently
++  * of GPU readiness. Accelerator publication keeps its own strict gate. */
++ if(cookie!=&delivery_policy||!delivery_policy.approve)return EPERM;
 + return delivery_policy.approve(delivery_policy.cookie,&delivery_policy);
 +}
 +static int delivery_publish(void*cookie,const struct g36_asset_receipt*r){
 + if(delivery_authorize(cookie)||!r||r->error||
-+    !((r->state==G36_ASSET_READY&&r->created==r->count)||
++    !((r->state==G36_ASSET_READY&&r->created==r->count&&!r->removed)||
 +      (r->state==G36_ASSET_REUSED&&!r->created&&!r->removed))||
 +    r->verified!=r->count||!r->count||
 +    memcmp(r->asset_id,delivery_policy.asset_id,32)||
 +    memcmp(r->capsule_sha,delivery_policy.capsule_sha,32))return EPERM;
 + /* Runtime independently checks NativeAdrenoMetal-g36- followed by exactly
 +  * eight lower-case hex characters before registering its real service. */
-+ return ziyi_gpu_runtime_publish_with_bundle(r->plugin_name)?0:EIO;
++ struct g36_asset_view view;
++ if(g36_assets_validate((const void*)ml_static_ptovirt((vm_offset_t)delivery_adt.physical),
++    (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view))return EINVAL;
++ /* Bind complete installed-set cardinality to the independently validated capsule. */
++ if(r->count!=view.count)return EPERM;
++ char app[128]="/Applications/",binary_path[160],info_path[160];strlcat(app,r->app_basename,sizeof(app));
++ snprintf(binary_path,sizeof(binary_path),"%s/GPUBuddy",app);snprintf(info_path,sizeof(info_path),"%s/Info.plist",app);
++ uint8_t binary[32]={0},info[32]={0};unsigned found=0;
++ for(unsigned i=0;i<view.count;i++){
++  struct g36_asset_entry e;if(g36_assets_entry(&view,i,&e))return EINVAL;
++  if(e.kind!=G36_ASSET_FILE)continue;
++  if(!strcmp(e.path,binary_path)){memcpy(binary,e.sha,32);found|=1;}
++  if(!strcmp(e.path,info_path)){memcpy(info,e.sha,32);found|=2;}
++ }
++ if(found!=3||!ziyi_gpu_diag_app(app,binary,info))return EIO;
++ /* Not-ready is a GPU diagnostic, not an app installation failure. The real
++  * publisher still refuses and records its reason without fabricating a device. */
++ int ready=ziyi_gpu_runtime_ready();int published=ziyi_gpu_runtime_publish_with_bundle(r->plugin_name);
++ return !ready||published?0:EIO;
 +}
 +const struct g36_asset_adt_receipt*ziyi_gpu_assets_adt_receipt(void){return &delivery_adt;}
 +int ziyi_gpu_assets_deliver_before_init(const struct g36_asset_delivery_policy*p){
@@ -568,7 +602,7 @@
 +}
 +static int board_approve(void*cookie,const struct g36_asset_delivery_policy*p){
 + if(cookie!=&delivery_adt||p!=&delivery_policy||!current_proc()||
-+    current_proc()!=initproc||proc_pid(current_proc())!=1||!ziyi_gpu_runtime_ready())return EPERM;
++    current_proc()!=initproc||proc_pid(current_proc())!=1)return EPERM;
 + unsigned preuser=0,assets=0;
 + if(!PE_parse_boot_argn("ziyi_gpu_preuser",&preuser,sizeof(preuser))||preuser!=2||
 +    !PE_parse_boot_argn("ziyi_assets",&assets,sizeof(assets))||assets!=1)return EPERM;
@@ -605,7 +639,7 @@
 + struct g36_asset_view view;
 + error=g36_assets_validate((const void*)ml_static_ptovirt((vm_offset_t)delivery_adt.physical),
 +  (size_t)delivery_adt.bytes,delivery_policy.capsule_sha,&view);if(error)return assets_board_return("capsule-validate",error);
-+ if(view.flags!=G36_ASSET_VERSIONED_MARKER)return assets_board_return("marker-policy",EPERM);
++ if(view.flags!=G36_ASSET_DIAGNOSTIC_MARKER)return assets_board_return("marker-policy",EPERM);
 + memcpy(delivery_policy.asset_id,view.asset_id,32);
 + error=ziyi_gpu_assets_before_init();ziyi_gpu_runtime_print_publication_diagnostic();return assets_board_return("vfs-publish",error);
 +}
@@ -1178,6 +1212,67 @@
 +AdrenoPM4Status AdrenoPM4Plan(const uint32_t *words, size_t word_count,
 +    AdrenoPM4Packet *output, size_t capacity, size_t *count);
 +#ifdef __cplusplus
++}
++#endif
++#endif
+--- /dev/null
++++ b/iokit/Kernel/GPUStatus.h
+@@ -0,0 +1,58 @@
++/* SPDX-License-Identifier: MIT
++ * CPU-owned diagnostics only. No MMIO reads, GPU waits or Metal capability claims.
++ */
++#ifndef ZIYI_GPU_DIAGNOSTIC_STATUS_H
++#define ZIYI_GPU_DIAGNOSTIC_STATUS_H
++#include <stdint.h>
++#include <stddef.h>
++#define GPD_MAGIC 0x31445047u
++#define GPD_VERSION 1u
++#define GPD_STATUS_PROPERTY "ZiyiGPUDiagnostics"
++#define GPD_APP_PATH_PROPERTY "ZiyiGPUBuddyPath"
++#define GPD_APP_BINARY_HASH_PROPERTY "ZiyiGPUBuddyBinarySHA256"
++#define GPD_APP_INFO_HASH_PROPERTY "ZiyiGPUBuddyInfoSHA256"
++#define GPD_REGISTRAR_PATH "/usr/libexec/ziyi-gpu-buddy-register-20261211"
++#define GPD_REGISTRATION_PLIST "/System/Library/LaunchDaemons/org.ziyi.gpu-buddy-register-20261211.plist"
++enum {GPD_PREPARED=1u,GPD_FACTS=2u,GPD_READY=4u,GPD_BOOT_DRAW=8u,
++ GPD_PUBLISHED=16u,GPD_ASSETS_VERIFIED=32u};
++struct gpd_status {
++ uint32_t magic;uint16_t version,bytes;uint32_t flags,reserved;
++ uint64_t snapshot_ns,epoch,boot_failure,publication_failure;
++ uint64_t ui_submits,ui_completions,ui_last_completion_ns;
++ uint64_t buddy_submits,buddy_completions,buddy_last_completion_ns;
++ uint32_t fps_milli,copy_us_avg,copy_us_max,queue_us_max;
++ uint32_t facts_mask,facts_error,reserved_tail[2];
++};
++static inline int gpd_status_valid(const struct gpd_status*s){
++ return s&&s->magic==GPD_MAGIC&&s->version==GPD_VERSION&&s->bytes==128&&
++  !s->reserved&&!s->reserved_tail[0]&&!s->reserved_tail[1]&&!(s->flags&~63u)&&
++  (!(s->flags&GPD_READY)||((s->flags&(GPD_PREPARED|GPD_FACTS))==(GPD_PREPARED|GPD_FACTS)))&&
++  (!(s->flags&GPD_PUBLISHED)||(s->flags&GPD_READY));
++}
++/* Active means recent, fence-confirmed compositor work. It is not a proof
++ * that every UI effect/frame or any other application is GPU rendered. */
++static inline int gpd_ui_gpu_active(const struct gpd_status*s,uint64_t now_ns){
++ return gpd_status_valid(s)&&(s->flags&(GPD_READY|GPD_PUBLISHED))==(GPD_READY|GPD_PUBLISHED)&&
++  !s->boot_failure&&!s->publication_failure&&!s->facts_error&&s->ui_completions&&s->ui_last_completion_ns&&
++  now_ns>=s->ui_last_completion_ns&&now_ns-s->ui_last_completion_ns<=2000000000ull;
++}
++#if defined(__cplusplus)
++static_assert(sizeof(gpd_status)==128,"GPU diagnostic record ABI");
++extern "C" {
++#else
++_Static_assert(sizeof(struct gpd_status)==128,"GPU diagnostic record ABI");
++#endif
++/* Implementations read atomics only and never acquire the GPU runtime lock. */
++struct gpd_facts {uint32_t version,bytes,read_mask,match_mask,actual[5],expected[5],error,reserved;};
++void ziyi_gpu_diag_snapshot(struct gpd_status*);
++void ziyi_gpu_diag_facts(struct gpd_facts*);
++void ziyi_gpu_diag_publication(uint32_t stage,uint32_t error);
++void ziyi_gpu_diag_published(void);
++int ziyi_gpu_diag_app(const char*,const uint8_t[32],const uint8_t[32]);
++void ziyi_gpu_diag_boot(uint64_t epoch,uint32_t stage,uint32_t error);
++void ziyi_gpu_diag_frame(uint32_t fps_milli,uint32_t copy_us_avg,uint32_t copy_us_max,uint32_t queue_us_max);
++void ziyi_gpu_diag_publish_snapshot(void);
++#if defined(__cplusplus)
 +}
 +#endif
 +#endif
@@ -6582,12 +6677,119 @@
 +};
 +#endif
 --- /dev/null
++++ b/iokit/Kernel/ZiyiGPUHud.h
+@@ -0,0 +1,98 @@
++/* SPDX-License-Identifier: MIT
++ * CPU-only bounded renderer. No allocation, GPU access, locks or properties.
++ * Install beside GPUStatus.h in iokit/Kernel; include from arm/ via ../.
++ */
++#ifndef ZIYI_GPU_HUD_H
++#define ZIYI_GPU_HUD_H
++#include "GPUStatus.h"
++#define ZGH_WIDTH 1080u
++#define ZGH_HEIGHT 2400u
++#define ZGH_STRIDE 4320u
++#define ZGH_STRIP 352u
++#define ZGH_ROWS 64u
++#define ZGH_TOP (ZGH_HEIGHT-ZGH_ROWS)
++#define ZGH_BYTES ((size_t)ZGH_HEIGHT*ZGH_STRIDE)
++struct zgh_clock { uint64_t last; uint32_t started; };
++/* Backward clocks reset the rate limiter without allowing a burst. */
++static inline int zgh_due(struct zgh_clock *c,uint64_t now,uint64_t interval) {
++ if(!c)return 0;
++ if(!c->started){c->last=now;c->started=1;return 1;}
++ if(now<c->last){c->last=now;return 0;}
++ if(now-c->last<interval)return 0;
++ c->last=now;return 1;
++}
++static inline int zgh_geometry(uint32_t w,uint32_t h,uint32_t stride,uint32_t strip) {
++ return w==ZGH_WIDTH&&h==ZGH_HEIGHT&&stride==ZGH_STRIDE&&strip==ZGH_STRIP;
++}
++enum { ZGH_UNKNOWN,ZGH_INIT,ZGH_FAIL,ZGH_IDLE,ZGH_ACTIVE,ZGH_STALE };
++static inline int zgh_state(const struct gpd_status *s,uint64_t now) {
++ if(!gpd_status_valid(s))return ZGH_UNKNOWN;
++ if(s->boot_failure||s->publication_failure||s->facts_error)return ZGH_FAIL;
++ if(!s->snapshot_ns||now<s->snapshot_ns||now-s->snapshot_ns>2000000000ull)return ZGH_STALE;
++ if(gpd_ui_gpu_active(s,now))return ZGH_ACTIVE;
++ return (s->flags&GPD_READY)?ZGH_IDLE:ZGH_INIT;
++}
++struct zgh_text {char s[90];size_t n;};
++static inline void zgh_char(struct zgh_text *t,char c){if(t->n+1<sizeof(t->s)){t->s[t->n++]=c;t->s[t->n]=0;}}
++static inline void zgh_word(struct zgh_text *t,const char *s){while(*s&&t->n+1<sizeof(t->s))zgh_char(t,*s++);}
++static inline void zgh_uint(struct zgh_text *t,uint32_t v){char b[10];unsigned n=0;do{b[n++]=(char)('0'+v%10);v/=10;}while(v&&n<10);while(n)zgh_char(t,b[--n]);}
++static inline void zgh_metric(struct zgh_text *t,uint32_t v){
++ if(v==UINT32_MAX){zgh_word(t,"?");return;}
++ zgh_uint(t,v/1000);zgh_char(t,'.');
++ zgh_char(t,(char)('0'+v/100%10));zgh_char(t,(char)('0'+v/10%10));zgh_char(t,(char)('0'+v%10));
++}
++static inline void zgh_lines(const struct gpd_status *s,uint64_t now,struct zgh_text *a,struct zgh_text *b,struct zgh_text *c) {
++ a->n=b->n=c->n=0;a->s[0]=b->s[0]=c->s[0]=0;
++ int valid=gpd_status_valid(s),state=zgh_state(s,now);
++ zgh_word(a,"FB UPDATE/COPY FPS ");zgh_metric(a,valid?s->fps_milli:UINT32_MAX);
++ zgh_word(a," COPY MS AVG ");zgh_metric(a,valid?s->copy_us_avg:UINT32_MAX);
++ zgh_word(a," MAX ");zgh_metric(a,valid?s->copy_us_max:UINT32_MAX);
++ zgh_word(b,"GPU ");
++ switch(state){case ZGH_ACTIVE:zgh_word(b,"UI ACTIVE - RECENT COMPOSITOR FENCE");break;
++ case ZGH_IDLE:zgh_word(b,"READY IDLE");break;case ZGH_INIT:zgh_word(b,"INIT");break;
++ case ZGH_FAIL:zgh_word(b,"FAIL");break;case ZGH_STALE:zgh_word(b,"STATUS STALE");break;
++ default:zgh_word(b,"STATUS UNKNOWN");break;}
++ zgh_word(c,"BOOT STAGE ");if(valid)zgh_uint(c,(uint32_t)(s->boot_failure>>32));else zgh_char(c,'?');
++ zgh_word(c," ERR ");if(valid)zgh_uint(c,(uint32_t)s->boot_failure);else zgh_char(c,'?');
++ zgh_word(c," PUB ");if(valid)zgh_uint(c,(uint32_t)(s->publication_failure>>32));else zgh_char(c,'?');
++ zgh_char(c,'/');if(valid)zgh_uint(c,(uint32_t)s->publication_failure);else zgh_char(c,'?');
++ zgh_word(c,valid&&(s->flags&GPD_PUBLISHED)?" YES":" WAIT");
++ zgh_word(c," FACT ERR ");if(valid)zgh_uint(c,s->facts_error);else zgh_char(c,'?');
++}
++/* Five columns, seven bits/column; unsupported characters use '?'. */
++static inline uint8_t zgh_glyph(char c,unsigned col){
++ static const uint8_t font[][5]={
++ {0x3e,0x51,0x49,0x45,0x3e},{0,0x42,0x7f,0x40,0},{0x42,0x61,0x51,0x49,0x46},
++ {0x21,0x41,0x45,0x4b,0x31},{0x18,0x14,0x12,0x7f,0x10},{0x27,0x45,0x45,0x45,0x39},
++ {0x3c,0x4a,0x49,0x49,0x30},{1,0x71,9,5,3},{0x36,0x49,0x49,0x49,0x36},{6,0x49,0x49,0x29,0x1e},
++ {0x7e,0x11,0x11,0x11,0x7e},{0x7f,0x49,0x49,0x49,0x36},{0x3e,0x41,0x41,0x41,0x22},
++ {0x7f,0x41,0x41,0x22,0x1c},{0x7f,0x49,0x49,0x49,0x41},{0x7f,9,9,9,1},
++ {0x3e,0x41,0x49,0x49,0x7a},{0x7f,8,8,8,0x7f},{0,0x41,0x7f,0x41,0},
++ {0x20,0x40,0x41,0x3f,1},{0x7f,8,0x14,0x22,0x41},{0x7f,0x40,0x40,0x40,0x40},
++ {0x7f,2,0x0c,2,0x7f},{0x7f,4,8,0x10,0x7f},{0x3e,0x41,0x41,0x41,0x3e},
++ {0x7f,9,9,9,6},{0x3e,0x41,0x51,0x21,0x5e},{0x7f,9,0x19,0x29,0x46},
++ {0x46,0x49,0x49,0x49,0x31},{1,1,0x7f,1,1},{0x3f,0x40,0x40,0x40,0x3f},
++ {0x1f,0x20,0x40,0x20,0x1f},{0x3f,0x40,0x38,0x40,0x3f},{0x63,0x14,8,0x14,0x63},
++ {7,8,0x70,8,7},{0x61,0x51,0x49,0x45,0x43}};
++ if(c>='0'&&c<='9')return font[c-'0'][col];
++ if(c>='A'&&c<='Z')return font[10+c-'A'][col];
++ if(c==' ')return 0;if(c=='.')return col==2?0x60:0;
++ if(c=='/')return (uint8_t)(0x40u>>col);if(c=='-')return 8;
++ return col==2?0x59:(col==1?1:(col==3?6:0));
++}
++static inline void zgh_draw_line(volatile uint32_t *pixels,unsigned line,const char *s,uint32_t fg){
++ for(unsigned n=0;s[n]&&n<89;n++)for(unsigned x=0;x<5;x++) {
++  uint8_t bits=zgh_glyph(s[n],x);
++  for(unsigned y=0;y<7;y++)if(bits&(1u<<y))for(unsigned sy=0;sy<2;sy++)for(unsigned sx=0;sx<2;sx++)
++   pixels[(size_t)(ZGH_TOP+6+line*18+y*2+sy)*ZGH_WIDTH+6+n*12+x*2+sx]=fg;
++ }
++}
++static inline int zgh_paint(volatile uint32_t *pixels,size_t bytes,uint32_t w,uint32_t h,uint32_t stride,uint32_t strip,const struct gpd_status *s,uint64_t now){
++ if(!pixels||((uintptr_t)pixels&3u)||bytes<ZGH_BYTES||!zgh_geometry(w,h,stride,strip))return 0;
++ struct zgh_text a,b,c;zgh_lines(s,now,&a,&b,&c);
++ for(size_t i=(size_t)ZGH_TOP*ZGH_WIDTH;i<(size_t)ZGH_HEIGHT*ZGH_WIDTH;i++)pixels[i]=0xff101820u;
++ zgh_draw_line(pixels,0,a.s,0xffe0e0e0u);
++ zgh_draw_line(pixels,1,b.s,zgh_state(s,now)==ZGH_ACTIVE?0xff40e080u:0xffffcc60u);
++ zgh_draw_line(pixels,2,c.s,0xffc0c0c0u);return 1;
++}
++#endif
+--- /dev/null
 +++ b/iokit/Kernel/ZiyiRuntimeBoot.h
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,82 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
 +#pragma once
 +#include <stddef.h>
 +#include <stdint.h>
++#include "GPUStatus.h"
++#ifdef __cplusplus
++extern "C" void ziyi_gpu_diag_mark_assets(void);
++#else
++void ziyi_gpu_diag_mark_assets(void);
++#endif
 +#ifdef __cplusplus
 +extern "C" {
 +#endif
@@ -7122,12 +7324,13 @@
 +#endif
 --- /dev/null
 +++ b/iokit/Kernel/ZiyiRuntimeService.cpp
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,209 @@
 +/* SPDX-License-Identifier: GPL-2.0-only
 + * Source-defined discovery ancestry for the real Ziyi NativeAdreno ABI.
 + * No Apple private vtable/class size declaration is imported or guessed.
 + */
 +#include "ZiyiRuntimeBoot.h"
++#include "GPUStatus.h"
 +#include "NativeAdrenoABI.h"
 +#include <IOKit/IOService.h>
 +#include <IOKit/IOUserClient.h>
@@ -7176,7 +7379,7 @@
 +bool classInitializationAttempted;
 +unsigned publicationStage,classStage,classPresent,classOwned;
 +uint32_t publicationCode,classCode;
-+int publicationRefused(unsigned stage,uint32_t code){publicationStage=stage;publicationCode=code;return 0;}
++int publicationRefused(unsigned stage,uint32_t code){publicationStage=stage;publicationCode=code;ziyi_gpu_diag_publication(stage,code);return 0;}
 +int processPids[2];
 +const OSMetaClass *findClass(const char *name){
 + const OSSymbol*s=OSSymbol::withCString(name);if(!s)return nullptr;
@@ -7308,13 +7511,32 @@
 + }
 + if(!service->attach(provider)){service->release();return publicationRefused(9,kIOReturnNoResources);}
 + if(!service->start(provider)){service->detach(provider);service->release();return publicationRefused(10,kIOReturnNotReady);}
-+ published=service;service->registerService();publicationStage=11;publicationCode=0;
++ published=service;service->registerService();publicationStage=11;publicationCode=0;ziyi_gpu_diag_published();
 + IOLog("ZIYI G36 real NativeAdreno runtime service published; Metal proof pending GPUBuddy\n");
 + return 1;
 +}
++
++/* Diagnostics and the verified app's location do not depend on accelerator
++ * publication, class initialization or a GPU lock. Registry data is copied. */
++extern "C" void ziyi_gpu_diag_publish_snapshot(void){
++ IORegistryEntry*root=IORegistryEntry::getRegistryRoot();if(!root)return;
++ gpd_status status{};gpd_facts facts{};ziyi_gpu_diag_snapshot(&status);ziyi_gpu_diag_facts(&facts);
++ root->setProperty(GPD_STATUS_PROPERTY,&status,(unsigned)sizeof(status));
++ root->setProperty("ZiyiGPUDeviceFacts",&facts,(unsigned)sizeof(facts));
++}
++extern "C" int ziyi_gpu_diag_app(const char*path,const uint8_t binary[32],const uint8_t info[32]){
++ const char prefix[]="/Applications/GPUBuddy-g36-";
++ if(!path||!binary||!info||strncmp(path,prefix,sizeof(prefix)-1))return 0;
++ const char*p=path+sizeof(prefix)-1;for(unsigned i=0;i<8;i++)if(!((p[i]>='0'&&p[i]<='9')||(p[i]>='a'&&p[i]<='f')))return 0;
++ if(strcmp(p+8,".app"))return 0;
++ IORegistryEntry*root=IORegistryEntry::getRegistryRoot();if(!root)return 0;
++ if(!root->setProperty(GPD_APP_BINARY_HASH_PROPERTY,binary,32)||!root->setProperty(GPD_APP_INFO_HASH_PROPERTY,info,32)||
++    !root->setProperty(GPD_APP_PATH_PROPERTY,path))return 0;
++ ziyi_gpu_diag_mark_assets();ziyi_gpu_diag_publish_snapshot();return 1;
++}
 --- /dev/null
 +++ b/iokit/Kernel/ZiyiRuntimeXnu.cpp
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,356 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
 +#include "ZiyiRuntimeCore.h"
 +#include "ZiyiRuntimeFacts.h"
@@ -7326,6 +7548,8 @@
 +#include <IOKit/IOLocks.h>
 +#include <vm/pmap.h>
 +#include <string.h>
++#include <kern/clock.h>
++#include "GPUStatus.h"
 +extern "C" uint64_t kvtophys(vm_offset_t);
 +extern "C" {uint64_t (*native_adreno_vm_now_us)(void)=nullptr;}
 +
@@ -7338,7 +7562,19 @@
 +IOLock *runtimeGate;
 +uint64_t reservedEpoch;
 +bool reserveAttempted,handoffAttempted,deviceFactsReady;
-+unsigned runtimeReady;
++unsigned runtimeReady,backendPrepared;
++uint64_t gpdEpoch,gpdBootFailure,gpdPublicationFailure;
++uint64_t gpdSubmits[2],gpdCompletions[2],gpdLastCompletion[2];
++uint32_t gpdLastFence[2],gpdBits,gpdFps,gpdCopy,gpdCopyMax,gpdQueueMax;
++gpd_facts gpdFacts;
++uint64_t gpdNow(){uint64_t ns=0;absolutetime_to_nanoseconds(mach_absolute_time(),&ns);return ns;}
++void gpdComplete(unsigned client,uint32_t serial){
++ if(client>1||!serial)return;
++ uint32_t old=gpdLastFence[client];
++ if(!old||(int32_t)(serial-old)>0){gpdLastFence[client]=serial;
++  __atomic_add_fetch(&gpdCompletions[client],1ull,__ATOMIC_RELAXED);
++  __atomic_store_n(&gpdLastCompletion[client],gpdNow(),__ATOMIC_RELEASE);}
++}
 +zrb_device_facts deviceFacts;
 +bool queues[2][9];
 +struct FenceOwner {uint32_t serial,client;};
@@ -7504,11 +7740,13 @@
 +  uint64_t handles[16];zrb_ib ibs[16];for(unsigned i=0;i<r->buffer_count;i++){handles[i]=r->buffers[i].handle;ibs[i]={r->buffers[i].iova,r->buffers[i].bytes};}
 +  uint32_t serial=0;int q=zrb_submit(&runtime,handles,ibs,r->buffer_count,&serial);if(q)return ioStatus(q);
 +  fenceOwners[serial%4096]={serial,runtime.current_client};
++  __atomic_add_fetch(&gpdSubmits[runtime.current_client],1ull,__ATOMIC_RELAXED);
 +  *static_cast<NativeAdrenoAbiSubmitReply*>(out)={serial};*outBytes=sizeof(NativeAdrenoAbiSubmitReply);return kIOReturnSuccess;}
 + case NativeAdrenoMethodWaitFence:{
 +  if(!exact(in,bytes,sizeof(NativeAdrenoAbiWaitFence)))return kIOReturnBadArgument;
 +  const auto*r=static_cast<const NativeAdrenoAbiWaitFence*>(in);if(!ownsFence(runtime.current_client,r->fence))return kIOReturnBadArgument;
-+  int q=zrb_wait(&runtime,static_cast<uint32_t>(r->fence),timeoutUs(r->timeout_ns));*outBytes=0;return ioStatus(q);}
++  int q=zrb_wait(&runtime,static_cast<uint32_t>(r->fence),timeoutUs(r->timeout_ns));
++  if(!q)gpdComplete(runtime.current_client,static_cast<uint32_t>(r->fence));*outBytes=0;return ioStatus(q);}
 + case NativeAdrenoMethodCreateQueue:{
 +  if(!exact(in,bytes,sizeof(NativeAdrenoAbiQueue))||static_cast<const NativeAdrenoAbiQueue*>(in)->queue||!output(out,outBytes,sizeof(NativeAdrenoAbiQueueReply)))return kIOReturnBadArgument;
 +  for(unsigned i=1;i<9;i++)if(!queues[runtime.current_client][i]){queues[runtime.current_client][i]=true;*static_cast<NativeAdrenoAbiQueueReply*>(out)={i};*outBytes=sizeof(NativeAdrenoAbiQueueReply);return kIOReturnSuccess;}
@@ -7555,7 +7793,9 @@
 + }
 + if(ok)ok=zrb_activate(&runtime)==ZRB_OK;
 + if(ok){ringClock={nullptr,now,idle};ok=zrb_set_ring_ready(&runtime)==ZRB_OK;queues[0][0]=queues[1][0]=ok;selectClient(0);}
-+ if(ok)__atomic_store_n(&runtimeReady,1,__ATOMIC_RELEASE);
++ if(ok){__atomic_store_n(&gpdEpoch,b->epoch,__ATOMIC_RELEASE);
++  __atomic_fetch_or(&gpdBits,(unsigned)GPD_BOOT_DRAW,__ATOMIC_RELEASE);
++  __atomic_store_n(&backendPrepared,1,__ATOMIC_RELEASE);}
 + IOLockUnlock(runtimeGate);return ok;
 +}
 +extern "C" uint64_t ziyi_gpu_runtime_l1_entry(void){return __atomic_load_n(&runtime.root_published,__ATOMIC_ACQUIRE)?runtime.pool_pa|3:0;}
@@ -7583,18 +7823,163 @@
 + if(!out||!runtimeGate)return 0;IOLockLock(runtimeGate);*out=runtime.d;IOLockUnlock(runtimeGate);return 1;
 +}
 +extern "C" int ziyi_gpu_runtime_set_device_info(const zrb_device_facts*f){
-+ if(!f||!runtimeGate||!ziyi_gpu_runtime_ready()||deviceFactsReady||f->chip_id!=0x06060201||!f->gmem_bytes||
++ if(!f||!runtimeGate||!__atomic_load_n(&backendPrepared,__ATOMIC_ACQUIRE)||deviceFactsReady||f->chip_id!=0x06060201||!f->gmem_bytes||
 +    (f->gmem_bytes&4095)||f->gmem_bytes>0x1000000u||(f->gmem_base&4095)||!f->uche_trap_base||
-+    f->highest_bank_bit>16||f->ubwc_swizzle>7||f->macrotile_mode>1||f->ubwc_version>8)return 0;
-+ IOLockLock(runtimeGate);uint32_t lo=0,hi=0,rb=0,tp=0,sp=0;
-+ const zrb_boot_view&b=runtime.boot;
-+ int ok=!zrb_guard(&runtime,1)&&b.read32(b.cookie,0x3d03824,&lo)&&b.read32(b.cookie,0x3d03828,&hi)&&
-+  b.read32(b.cookie,0x3d23820,&rb)&&b.read32(b.cookie,0x3d2d810,&tp)&&b.read32(b.cookie,0x3d2b808,&sp)&&
-+  (uint64_t(lo)|(uint64_t(hi)<<32))==f->uche_trap_base&&rb==0x814&&tp==4&&sp==0x24;
-+ if(ok){deviceFacts=*f;deviceFactsReady=true;}
-+ if(runtime.d.poisoned)__atomic_store_n(&runtimeReady,0,__ATOMIC_RELEASE);
-+ IOLockUnlock(runtimeGate);return ok;
++    f->highest_bank_bit>16||f->ubwc_swizzle>7||f->macrotile_mode>1||f->ubwc_version>8){
++  __atomic_store_n(&gpdFacts.error,1u,__ATOMIC_RELEASE);return 0;
++ }
++ IOLockLock(runtimeGate);const zrb_boot_view&b=runtime.boot;
++ const uint64_t addresses[5]={0x3d03824,0x3d03828,0x3d23820,0x3d2d810,0x3d2b808};
++ uint32_t actual[5]={},expected[5]={(uint32_t)f->uche_trap_base,(uint32_t)(f->uche_trap_base>>32),0x814,4,0x24};
++ uint32_t reads=0,matches=0,error=0;
++ if(zrb_guard(&runtime,1))error=2;
++ else for(unsigned i=0;i<5;i++){
++  if(!b.read32(b.cookie,addresses[i],&actual[i])){error=3;break;}
++  reads|=1u<<i;if(actual[i]==expected[i])matches|=1u<<i;
++ }
++ if(!error&&matches!=31)error=4;
++ for(unsigned i=0;i<5;i++){
++  __atomic_store_n(&gpdFacts.actual[i],actual[i],__ATOMIC_RELAXED);
++  __atomic_store_n(&gpdFacts.expected[i],expected[i],__ATOMIC_RELAXED);
++ }
++ __atomic_store_n(&gpdFacts.read_mask,reads,__ATOMIC_RELAXED);
++ __atomic_store_n(&gpdFacts.match_mask,matches,__ATOMIC_RELAXED);
++ __atomic_store_n(&gpdFacts.error,error,__ATOMIC_RELEASE);
++ int ok=!error;
++ if(ok){deviceFacts=*f;__atomic_store_n(&deviceFactsReady,true,__ATOMIC_RELEASE);
++  __atomic_store_n(&runtimeReady,1u,__ATOMIC_RELEASE);}
++ if(runtime.d.poisoned)__atomic_store_n(&runtimeReady,0u,__ATOMIC_RELEASE);
++ IOLockUnlock(runtimeGate);
++ IOLog("ZIYI GPU facts error=%u read=%02x match=%02x actual=%08x/%08x/%08x/%08x/%08x expected=%08x/%08x/%08x/%08x/%08x\n",
++  error,reads,matches,actual[0],actual[1],actual[2],actual[3],actual[4],expected[0],expected[1],expected[2],expected[3],expected[4]);
++ return ok;
 +}
++extern "C" void ziyi_gpu_diag_boot(uint64_t epoch,uint32_t stage,uint32_t error){
++ if(epoch){uint64_t zero=0;__atomic_compare_exchange_n(&gpdEpoch,&zero,epoch,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);}
++ if(stage){uint64_t zero=0,value=((uint64_t)stage<<32)|error;__atomic_compare_exchange_n(&gpdBootFailure,&zero,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);}
++}
++extern "C" void ziyi_gpu_diag_publication(uint32_t stage,uint32_t error){
++ __atomic_store_n(&gpdPublicationFailure,((uint64_t)stage<<32)|error,__ATOMIC_RELEASE);
++}
++extern "C" void ziyi_gpu_diag_published(void){
++ __atomic_store_n(&gpdPublicationFailure,0ull,__ATOMIC_RELEASE);
++ __atomic_fetch_or(&gpdBits,(unsigned)GPD_PUBLISHED,__ATOMIC_RELEASE);
++}
++extern "C" void ziyi_gpu_diag_mark_assets(void){__atomic_fetch_or(&gpdBits,(unsigned)GPD_ASSETS_VERIFIED,__ATOMIC_RELEASE);}
++extern "C" void ziyi_gpu_diag_frame(uint32_t fps,uint32_t avg,uint32_t max,uint32_t queue){
++ __atomic_store_n(&gpdFps,fps,__ATOMIC_RELAXED);__atomic_store_n(&gpdCopy,avg,__ATOMIC_RELAXED);
++ __atomic_store_n(&gpdCopyMax,max,__ATOMIC_RELAXED);__atomic_store_n(&gpdQueueMax,queue,__ATOMIC_RELEASE);
++}
++extern "C" void ziyi_gpu_diag_facts(gpd_facts*out){
++ if(!out)return;*out={};out->version=1;out->bytes=sizeof(*out);
++ out->error=__atomic_load_n(&gpdFacts.error,__ATOMIC_ACQUIRE);
++ out->read_mask=__atomic_load_n(&gpdFacts.read_mask,__ATOMIC_RELAXED);out->match_mask=__atomic_load_n(&gpdFacts.match_mask,__ATOMIC_RELAXED);
++ for(unsigned i=0;i<5;i++){out->actual[i]=__atomic_load_n(&gpdFacts.actual[i],__ATOMIC_RELAXED);out->expected[i]=__atomic_load_n(&gpdFacts.expected[i],__ATOMIC_RELAXED);}
++}
++extern "C" void ziyi_gpu_diag_snapshot(gpd_status*out){
++ if(!out)return;*out={};out->magic=GPD_MAGIC;out->version=GPD_VERSION;out->bytes=sizeof(*out);out->snapshot_ns=gpdNow();
++ unsigned ready=__atomic_load_n(&runtimeReady,__ATOMIC_ACQUIRE),prepared=__atomic_load_n(&backendPrepared,__ATOMIC_ACQUIRE);
++ bool facts=__atomic_load_n(&deviceFactsReady,__ATOMIC_ACQUIRE);unsigned bits=__atomic_load_n(&gpdBits,__ATOMIC_ACQUIRE);
++ out->flags=(prepared?GPD_PREPARED:0)|(facts?GPD_FACTS:0)|(ready&&prepared&&facts?GPD_READY:0)|(bits&(GPD_BOOT_DRAW|GPD_ASSETS_VERIFIED));
++ if((out->flags&GPD_READY)&&(bits&GPD_PUBLISHED))out->flags|=GPD_PUBLISHED;
++ out->epoch=__atomic_load_n(&gpdEpoch,__ATOMIC_ACQUIRE);out->boot_failure=__atomic_load_n(&gpdBootFailure,__ATOMIC_ACQUIRE);
++ out->publication_failure=__atomic_load_n(&gpdPublicationFailure,__ATOMIC_ACQUIRE);
++ out->ui_submits=__atomic_load_n(&gpdSubmits[0],__ATOMIC_RELAXED);out->ui_completions=__atomic_load_n(&gpdCompletions[0],__ATOMIC_ACQUIRE);
++ out->ui_last_completion_ns=__atomic_load_n(&gpdLastCompletion[0],__ATOMIC_ACQUIRE);
++ out->buddy_submits=__atomic_load_n(&gpdSubmits[1],__ATOMIC_RELAXED);out->buddy_completions=__atomic_load_n(&gpdCompletions[1],__ATOMIC_ACQUIRE);
++ out->buddy_last_completion_ns=__atomic_load_n(&gpdLastCompletion[1],__ATOMIC_ACQUIRE);
++ out->fps_milli=__atomic_load_n(&gpdFps,__ATOMIC_RELAXED);out->copy_us_avg=__atomic_load_n(&gpdCopy,__ATOMIC_RELAXED);
++ out->copy_us_max=__atomic_load_n(&gpdCopyMax,__ATOMIC_RELAXED);out->queue_us_max=__atomic_load_n(&gpdQueueMax,__ATOMIC_ACQUIRE);
++ out->facts_error=__atomic_load_n(&gpdFacts.error,__ATOMIC_ACQUIRE);
++ out->facts_mask=(__atomic_load_n(&gpdFacts.read_mask,__ATOMIC_RELAXED)<<16)|__atomic_load_n(&gpdFacts.match_mask,__ATOMIC_RELAXED);
++}
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -35,6 +35,7 @@
+  * the first swap on (it still reaches the persistent log; panics draw).
+  */
+ #include "SweetSurface.h"
++#include "../ZiyiGPUHud.h"
+ #include <pexpert/arm64/ziyi_log_strip.h>
+ #include <pexpert/arm64/ziyi_u12_ui.h>
+ #include <pexpert/arm64/ziyi_u14_timing.h>
+@@ -101,6 +102,9 @@
+ 	uint64_t            fVsyncCount;
+     uint64_t fVsyncNext,fVsyncPeriod,fPendingAt,fStatsStart,fStatsFrames,fStatsRenderTotal,fStatsRenderMax,fStatsQueueMax;
+ 
++    bool fHudEnabled;
++    struct zgh_clock fHudPaintClock,fHudPublishClock;
++    uint64_t fHudStartNs,fHudFrames,fHudCopyTotal,fHudCopyMax,fHudQueueMax;
+ 	static void vsyncFired(OSObject *owner, IOTimerEventSource *sender);
+     void armVsync(IOTimerEventSource *sender);
+ 
+@@ -175,6 +179,13 @@
+     uint32_t strip_rows=0;
+     PE_parse_boot_argn("ziyi_log_rows",&strip_rows,sizeof(strip_rows));
+     fLogStripPixels=zs_strip_pixels(strip_rows,fPhys,fWidth,fHeight,fRowBytes);
++    uint32_t hud_assets=0;
++    PE_parse_boot_argn("ziyi_assets",&hud_assets,sizeof(hud_assets));
++    fHudEnabled=hud_assets==1&&zgh_geometry(fWidth,fHeight,fRowBytes,fLogStripPixels);
++    fHudPaintClock.last=fHudPublishClock.last=0;
++    fHudPaintClock.started=fHudPublishClock.started=0;
++    fHudFrames=fHudCopyTotal=fHudCopyMax=fHudQueueMax=0;
++    fHudStartNs=0;
+     if(fLogStripPixels)IOLog("ZIYI U11 LOG strip rows=%u pixels=%u top=%u\n",strip_rows,fLogStripPixels,fHeight-fLogStripPixels);
+ 	if (fPhys == 0 || fWidth == 0 || fHeight == 0 || fRowBytes < fWidth * 4) {
+ 		IOLog("SWEET FB: no boot framebuffer\n");
+@@ -212,6 +223,8 @@
+ 	clock_interval_to_absolutetime_interval(SWEET_FB_VSYNC_US,NSEC_PER_USEC,&fVsyncPeriod);
+     fVsyncCount=0;fPendingAt=0;fStatsFrames=fStatsRenderTotal=fStatsRenderMax=fStatsQueueMax=0;
+     fStatsStart=mach_absolute_time();fVsyncNext=fStatsStart+fVsyncPeriod;
++    absolutetime_to_nanoseconds(fStatsStart,&fHudStartNs);
++    if(fHudEnabled)ziyi_gpu_diag_frame(UINT32_MAX,UINT32_MAX,UINT32_MAX,UINT32_MAX);
+     fVsync->wakeAtTime(fVsyncNext);
+ 
+ 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
+@@ -263,11 +276,43 @@
+   if(queued&&begin>=queued) {
+    absolutetime_to_nanoseconds(begin-queued,&ns);
+    if(ns>fb->fStatsQueueMax)fb->fStatsQueueMax=ns;
++   if(fb->fHudEnabled&&ns>fb->fHudQueueMax)fb->fHudQueueMax=ns;
+   }
+   fb->present(rec);
+   absolutetime_to_nanoseconds(mach_absolute_time()-begin,&ns);
+   fb->fStatsFrames++;fb->fStatsRenderTotal+=ns;
+   if(ns>fb->fStatsRenderMax)fb->fStatsRenderMax=ns;
++  if(fb->fHudEnabled) {
++   if(fb->fHudFrames<UINT64_MAX)fb->fHudFrames++;
++   fb->fHudCopyTotal=ns>UINT64_MAX-fb->fHudCopyTotal?UINT64_MAX:fb->fHudCopyTotal+ns;
++   if(ns>fb->fHudCopyMax)fb->fHudCopyMax=ns;
++  }
++ }
++ /* Timer-owned CPU diagnostics: outside fLock, survives userspace inactivity.
++  * The power-off branch returns above, so the HUD never relights a dark panel. */
++ if(fb->fHudEnabled) {
++  uint64_t hud_ns=0;absolutetime_to_nanoseconds(mach_absolute_time(),&hud_ns);
++  if(hud_ns<fb->fHudStartNs) {
++   fb->fHudStartNs=hud_ns;fb->fHudFrames=fb->fHudCopyTotal=fb->fHudCopyMax=fb->fHudQueueMax=0;
++   ziyi_gpu_diag_frame(UINT32_MAX,UINT32_MAX,UINT32_MAX,UINT32_MAX);
++  } else if(hud_ns-fb->fHudStartNs>=1000000000ULL) {
++   uint64_t span=hud_ns-fb->fHudStartNs;
++   uint64_t frames=fb->fHudFrames;
++   uint64_t fps=frames>UINT64_MAX/1000000000000ULL?UINT64_MAX:frames*1000000000000ULL/span;
++   uint64_t avg=frames?fb->fHudCopyTotal/frames/1000:0;
++   uint64_t maximum=fb->fHudCopyMax/1000,queue=fb->fHudQueueMax/1000;
++   ziyi_gpu_diag_frame((uint32_t)(fps>=UINT32_MAX?UINT32_MAX-1:fps),
++    (uint32_t)(avg>=UINT32_MAX?UINT32_MAX-1:avg),
++    (uint32_t)(maximum>=UINT32_MAX?UINT32_MAX-1:maximum),
++    (uint32_t)(queue>=UINT32_MAX?UINT32_MAX-1:queue));
++   fb->fHudStartNs=hud_ns;fb->fHudFrames=fb->fHudCopyTotal=fb->fHudCopyMax=fb->fHudQueueMax=0;
++  }
++  if(zgh_due(&fb->fHudPaintClock,hud_ns,500000000ULL)) {
++   struct gpd_status snapshot;ziyi_gpu_diag_snapshot(&snapshot);
++   zgh_paint((volatile uint32_t *)fb->fPixels,(size_t)fb->fHeight*fb->fRowBytes,
++    fb->fWidth,fb->fHeight,fb->fRowBytes,fb->fLogStripPixels,&snapshot,hud_ns);
++  }
++  if(zgh_due(&fb->fHudPublishClock,hud_ns,1000000000ULL))ziyi_gpu_diag_publish_snapshot();
+  }
+  uint64_t elapsed=0;absolutetime_to_nanoseconds(mach_absolute_time()-fb->fStatsStart,&elapsed);
+  if(elapsed>=5000000000ULL) {
 --- /dev/null
 +++ b/iokit/Kernel/cpu_page_policy.c
 @@ -0,0 +1,28 @@
@@ -7704,3 +8089,19 @@
 +iokit/Kernel/NativeAdrenoRing.cpp optional iokitcpp
 +iokit/Kernel/ZiyiRuntimeXnu.cpp optional iokitcpp
 +iokit/Kernel/ZiyiRuntimeService.cpp optional iokitcpp
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -851,6 +851,13 @@
+     PE_parse_boot_argn("ziyi_log_rows",&strip_rows,sizeof(strip_rows));
+     if(strip_rows && !zs_console_region(strip_rows,reg[0],reg[1],fbcon_width,fbcon_height,fbcon_stride))return;
+     ziyi_strip_enabled=(strip_rows==ZS_ROWS);
++    /* Validate the ORIGINAL full352 geometry above. Keep original mapping
++     * base/length; only text rendering shrinks, reserving bottom64 for HUD. */
++    uint32_t hud_assets=0;
++    PE_parse_boot_argn("ziyi_assets",&hud_assets,sizeof(hud_assets));
++    if(ziyi_strip_enabled&&hud_assets==1&&fbcon_width==1080&&fbcon_height==352&&fbcon_stride==4320) {
++        fbcon_height=288;
++    }
+ 	fbcon_base = (volatile uint32_t *)ml_io_map_wcomb(reg[0], reg[1]);
+ 	sweet_early_mark(18, "fbcon mapping returned");
+ 	if (fbcon_base != NULL) {

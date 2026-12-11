@@ -9,6 +9,8 @@
 #include <IOKit/IOLocks.h>
 #include <vm/pmap.h>
 #include <string.h>
+#include <kern/clock.h>
+#include "GPUStatus.h"
 extern "C" uint64_t kvtophys(vm_offset_t);
 extern "C" {uint64_t (*native_adreno_vm_now_us)(void)=nullptr;}
 
@@ -21,7 +23,19 @@ NativeAdrenoRingClock ringClock;
 IOLock *runtimeGate;
 uint64_t reservedEpoch;
 bool reserveAttempted,handoffAttempted,deviceFactsReady;
-unsigned runtimeReady;
+unsigned runtimeReady,backendPrepared;
+uint64_t gpdEpoch,gpdBootFailure,gpdPublicationFailure;
+uint64_t gpdSubmits[2],gpdCompletions[2],gpdLastCompletion[2];
+uint32_t gpdLastFence[2],gpdBits,gpdFps,gpdCopy,gpdCopyMax,gpdQueueMax;
+gpd_facts gpdFacts;
+uint64_t gpdNow(){uint64_t ns=0;absolutetime_to_nanoseconds(mach_absolute_time(),&ns);return ns;}
+void gpdComplete(unsigned client,uint32_t serial){
+ if(client>1||!serial)return;
+ uint32_t old=gpdLastFence[client];
+ if(!old||(int32_t)(serial-old)>0){gpdLastFence[client]=serial;
+  __atomic_add_fetch(&gpdCompletions[client],1ull,__ATOMIC_RELAXED);
+  __atomic_store_n(&gpdLastCompletion[client],gpdNow(),__ATOMIC_RELEASE);}
+}
 zrb_device_facts deviceFacts;
 bool queues[2][9];
 struct FenceOwner {uint32_t serial,client;};
@@ -187,11 +201,13 @@ int method(uint32_t selector,const void*in,size_t bytes,void*out,size_t*outBytes
   uint64_t handles[16];zrb_ib ibs[16];for(unsigned i=0;i<r->buffer_count;i++){handles[i]=r->buffers[i].handle;ibs[i]={r->buffers[i].iova,r->buffers[i].bytes};}
   uint32_t serial=0;int q=zrb_submit(&runtime,handles,ibs,r->buffer_count,&serial);if(q)return ioStatus(q);
   fenceOwners[serial%4096]={serial,runtime.current_client};
+  __atomic_add_fetch(&gpdSubmits[runtime.current_client],1ull,__ATOMIC_RELAXED);
   *static_cast<NativeAdrenoAbiSubmitReply*>(out)={serial};*outBytes=sizeof(NativeAdrenoAbiSubmitReply);return kIOReturnSuccess;}
  case NativeAdrenoMethodWaitFence:{
   if(!exact(in,bytes,sizeof(NativeAdrenoAbiWaitFence)))return kIOReturnBadArgument;
   const auto*r=static_cast<const NativeAdrenoAbiWaitFence*>(in);if(!ownsFence(runtime.current_client,r->fence))return kIOReturnBadArgument;
-  int q=zrb_wait(&runtime,static_cast<uint32_t>(r->fence),timeoutUs(r->timeout_ns));*outBytes=0;return ioStatus(q);}
+  int q=zrb_wait(&runtime,static_cast<uint32_t>(r->fence),timeoutUs(r->timeout_ns));
+  if(!q)gpdComplete(runtime.current_client,static_cast<uint32_t>(r->fence));*outBytes=0;return ioStatus(q);}
  case NativeAdrenoMethodCreateQueue:{
   if(!exact(in,bytes,sizeof(NativeAdrenoAbiQueue))||static_cast<const NativeAdrenoAbiQueue*>(in)->queue||!output(out,outBytes,sizeof(NativeAdrenoAbiQueueReply)))return kIOReturnBadArgument;
   for(unsigned i=1;i<9;i++)if(!queues[runtime.current_client][i]){queues[runtime.current_client][i]=true;*static_cast<NativeAdrenoAbiQueueReply*>(out)={i};*outBytes=sizeof(NativeAdrenoAbiQueueReply);return kIOReturnSuccess;}
@@ -238,7 +254,9 @@ extern "C" int ziyi_gpu_runtime_handoff(const zrb_boot_view*b){
  }
  if(ok)ok=zrb_activate(&runtime)==ZRB_OK;
  if(ok){ringClock={nullptr,now,idle};ok=zrb_set_ring_ready(&runtime)==ZRB_OK;queues[0][0]=queues[1][0]=ok;selectClient(0);}
- if(ok)__atomic_store_n(&runtimeReady,1,__ATOMIC_RELEASE);
+ if(ok){__atomic_store_n(&gpdEpoch,b->epoch,__ATOMIC_RELEASE);
+  __atomic_fetch_or(&gpdBits,(unsigned)GPD_BOOT_DRAW,__ATOMIC_RELEASE);
+  __atomic_store_n(&backendPrepared,1,__ATOMIC_RELEASE);}
  IOLockUnlock(runtimeGate);return ok;
 }
 extern "C" uint64_t ziyi_gpu_runtime_l1_entry(void){return __atomic_load_n(&runtime.root_published,__ATOMIC_ACQUIRE)?runtime.pool_pa|3:0;}
@@ -266,15 +284,73 @@ extern "C" int ziyi_gpu_runtime_diagnostic(zrb_diagnostic*out){
  if(!out||!runtimeGate)return 0;IOLockLock(runtimeGate);*out=runtime.d;IOLockUnlock(runtimeGate);return 1;
 }
 extern "C" int ziyi_gpu_runtime_set_device_info(const zrb_device_facts*f){
- if(!f||!runtimeGate||!ziyi_gpu_runtime_ready()||deviceFactsReady||f->chip_id!=0x06060201||!f->gmem_bytes||
+ if(!f||!runtimeGate||!__atomic_load_n(&backendPrepared,__ATOMIC_ACQUIRE)||deviceFactsReady||f->chip_id!=0x06060201||!f->gmem_bytes||
     (f->gmem_bytes&4095)||f->gmem_bytes>0x1000000u||(f->gmem_base&4095)||!f->uche_trap_base||
-    f->highest_bank_bit>16||f->ubwc_swizzle>7||f->macrotile_mode>1||f->ubwc_version>8)return 0;
- IOLockLock(runtimeGate);uint32_t lo=0,hi=0,rb=0,tp=0,sp=0;
- const zrb_boot_view&b=runtime.boot;
- int ok=!zrb_guard(&runtime,1)&&b.read32(b.cookie,0x3d03824,&lo)&&b.read32(b.cookie,0x3d03828,&hi)&&
-  b.read32(b.cookie,0x3d23820,&rb)&&b.read32(b.cookie,0x3d2d810,&tp)&&b.read32(b.cookie,0x3d2b808,&sp)&&
-  (uint64_t(lo)|(uint64_t(hi)<<32))==f->uche_trap_base&&rb==0x814&&tp==4&&sp==0x24;
- if(ok){deviceFacts=*f;deviceFactsReady=true;}
- if(runtime.d.poisoned)__atomic_store_n(&runtimeReady,0,__ATOMIC_RELEASE);
- IOLockUnlock(runtimeGate);return ok;
+    f->highest_bank_bit>16||f->ubwc_swizzle>7||f->macrotile_mode>1||f->ubwc_version>8){
+  __atomic_store_n(&gpdFacts.error,1u,__ATOMIC_RELEASE);return 0;
+ }
+ IOLockLock(runtimeGate);const zrb_boot_view&b=runtime.boot;
+ const uint64_t addresses[5]={0x3d03824,0x3d03828,0x3d23820,0x3d2d810,0x3d2b808};
+ uint32_t actual[5]={},expected[5]={(uint32_t)f->uche_trap_base,(uint32_t)(f->uche_trap_base>>32),0x814,4,0x24};
+ uint32_t reads=0,matches=0,error=0;
+ if(zrb_guard(&runtime,1))error=2;
+ else for(unsigned i=0;i<5;i++){
+  if(!b.read32(b.cookie,addresses[i],&actual[i])){error=3;break;}
+  reads|=1u<<i;if(actual[i]==expected[i])matches|=1u<<i;
+ }
+ if(!error&&matches!=31)error=4;
+ for(unsigned i=0;i<5;i++){
+  __atomic_store_n(&gpdFacts.actual[i],actual[i],__ATOMIC_RELAXED);
+  __atomic_store_n(&gpdFacts.expected[i],expected[i],__ATOMIC_RELAXED);
+ }
+ __atomic_store_n(&gpdFacts.read_mask,reads,__ATOMIC_RELAXED);
+ __atomic_store_n(&gpdFacts.match_mask,matches,__ATOMIC_RELAXED);
+ __atomic_store_n(&gpdFacts.error,error,__ATOMIC_RELEASE);
+ int ok=!error;
+ if(ok){deviceFacts=*f;__atomic_store_n(&deviceFactsReady,true,__ATOMIC_RELEASE);
+  __atomic_store_n(&runtimeReady,1u,__ATOMIC_RELEASE);}
+ if(runtime.d.poisoned)__atomic_store_n(&runtimeReady,0u,__ATOMIC_RELEASE);
+ IOLockUnlock(runtimeGate);
+ IOLog("ZIYI GPU facts error=%u read=%02x match=%02x actual=%08x/%08x/%08x/%08x/%08x expected=%08x/%08x/%08x/%08x/%08x\n",
+  error,reads,matches,actual[0],actual[1],actual[2],actual[3],actual[4],expected[0],expected[1],expected[2],expected[3],expected[4]);
+ return ok;
+}
+extern "C" void ziyi_gpu_diag_boot(uint64_t epoch,uint32_t stage,uint32_t error){
+ if(epoch){uint64_t zero=0;__atomic_compare_exchange_n(&gpdEpoch,&zero,epoch,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);}
+ if(stage){uint64_t zero=0,value=((uint64_t)stage<<32)|error;__atomic_compare_exchange_n(&gpdBootFailure,&zero,value,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);}
+}
+extern "C" void ziyi_gpu_diag_publication(uint32_t stage,uint32_t error){
+ __atomic_store_n(&gpdPublicationFailure,((uint64_t)stage<<32)|error,__ATOMIC_RELEASE);
+}
+extern "C" void ziyi_gpu_diag_published(void){
+ __atomic_store_n(&gpdPublicationFailure,0ull,__ATOMIC_RELEASE);
+ __atomic_fetch_or(&gpdBits,(unsigned)GPD_PUBLISHED,__ATOMIC_RELEASE);
+}
+extern "C" void ziyi_gpu_diag_mark_assets(void){__atomic_fetch_or(&gpdBits,(unsigned)GPD_ASSETS_VERIFIED,__ATOMIC_RELEASE);}
+extern "C" void ziyi_gpu_diag_frame(uint32_t fps,uint32_t avg,uint32_t max,uint32_t queue){
+ __atomic_store_n(&gpdFps,fps,__ATOMIC_RELAXED);__atomic_store_n(&gpdCopy,avg,__ATOMIC_RELAXED);
+ __atomic_store_n(&gpdCopyMax,max,__ATOMIC_RELAXED);__atomic_store_n(&gpdQueueMax,queue,__ATOMIC_RELEASE);
+}
+extern "C" void ziyi_gpu_diag_facts(gpd_facts*out){
+ if(!out)return;*out={};out->version=1;out->bytes=sizeof(*out);
+ out->error=__atomic_load_n(&gpdFacts.error,__ATOMIC_ACQUIRE);
+ out->read_mask=__atomic_load_n(&gpdFacts.read_mask,__ATOMIC_RELAXED);out->match_mask=__atomic_load_n(&gpdFacts.match_mask,__ATOMIC_RELAXED);
+ for(unsigned i=0;i<5;i++){out->actual[i]=__atomic_load_n(&gpdFacts.actual[i],__ATOMIC_RELAXED);out->expected[i]=__atomic_load_n(&gpdFacts.expected[i],__ATOMIC_RELAXED);}
+}
+extern "C" void ziyi_gpu_diag_snapshot(gpd_status*out){
+ if(!out)return;*out={};out->magic=GPD_MAGIC;out->version=GPD_VERSION;out->bytes=sizeof(*out);out->snapshot_ns=gpdNow();
+ unsigned ready=__atomic_load_n(&runtimeReady,__ATOMIC_ACQUIRE),prepared=__atomic_load_n(&backendPrepared,__ATOMIC_ACQUIRE);
+ bool facts=__atomic_load_n(&deviceFactsReady,__ATOMIC_ACQUIRE);unsigned bits=__atomic_load_n(&gpdBits,__ATOMIC_ACQUIRE);
+ out->flags=(prepared?GPD_PREPARED:0)|(facts?GPD_FACTS:0)|(ready&&prepared&&facts?GPD_READY:0)|(bits&(GPD_BOOT_DRAW|GPD_ASSETS_VERIFIED));
+ if((out->flags&GPD_READY)&&(bits&GPD_PUBLISHED))out->flags|=GPD_PUBLISHED;
+ out->epoch=__atomic_load_n(&gpdEpoch,__ATOMIC_ACQUIRE);out->boot_failure=__atomic_load_n(&gpdBootFailure,__ATOMIC_ACQUIRE);
+ out->publication_failure=__atomic_load_n(&gpdPublicationFailure,__ATOMIC_ACQUIRE);
+ out->ui_submits=__atomic_load_n(&gpdSubmits[0],__ATOMIC_RELAXED);out->ui_completions=__atomic_load_n(&gpdCompletions[0],__ATOMIC_ACQUIRE);
+ out->ui_last_completion_ns=__atomic_load_n(&gpdLastCompletion[0],__ATOMIC_ACQUIRE);
+ out->buddy_submits=__atomic_load_n(&gpdSubmits[1],__ATOMIC_RELAXED);out->buddy_completions=__atomic_load_n(&gpdCompletions[1],__ATOMIC_ACQUIRE);
+ out->buddy_last_completion_ns=__atomic_load_n(&gpdLastCompletion[1],__ATOMIC_ACQUIRE);
+ out->fps_milli=__atomic_load_n(&gpdFps,__ATOMIC_RELAXED);out->copy_us_avg=__atomic_load_n(&gpdCopy,__ATOMIC_RELAXED);
+ out->copy_us_max=__atomic_load_n(&gpdCopyMax,__ATOMIC_RELAXED);out->queue_us_max=__atomic_load_n(&gpdQueueMax,__ATOMIC_ACQUIRE);
+ out->facts_error=__atomic_load_n(&gpdFacts.error,__ATOMIC_ACQUIRE);
+ out->facts_mask=(__atomic_load_n(&gpdFacts.read_mask,__ATOMIC_RELAXED)<<16)|__atomic_load_n(&gpdFacts.match_mask,__ATOMIC_RELAXED);
 }

@@ -15,7 +15,7 @@ replay=R/'tools/legacy-iig.py';s=replay.read_text();line=next(v for v in s.split
 for row in m['files']:
  p=row['path']
  if p not in cache['inputs']:continue
- assert not row['new']and p in ['iokit/conf/files.arm64','iokit/conf/Makefile.template','iokit/Kernel/IOUserClient.cpp','bsd/conf/Makefile.template','bsd/conf/files.arm64','bsd/kern/bsd_init.c']
+ assert not row['new']and p in ['iokit/conf/files.arm64','iokit/conf/Makefile.template','iokit/Kernel/IOUserClient.cpp','bsd/conf/Makefile.template','bsd/conf/files.arm64','bsd/kern/bsd_init.c','iokit/Kernel/arm/SweetFramebuffer.cpp','pexpert/arm/pe_serial.c']
  if p in over:assert over[p][1]==row['beforeSHA256'];original=over[p][0]
  else:assert cache['inputs'][p]==row['beforeSHA256'];original=row['beforeSHA256']
  over[p]=(original,row['afterSHA256']);review.append(p)
