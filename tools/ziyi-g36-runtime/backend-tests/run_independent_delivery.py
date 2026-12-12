@@ -117,26 +117,36 @@ int main(void){
 #include <stdlib.h>
 #include <string.h>
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"CHECK line%d: %s\n",__LINE__,#x);abort();}}while(0)
-static unsigned failAt,propertyCalls,marked,snapshots,rootMissing;
+static unsigned failAt,propertyCalls,marked,snapshots,rootMissing,allocFailAt,allocCalls,liveData,releaseCalls;
 static const char*keys[3];
+class OSObject{unsigned refs=1;public:virtual~OSObject(){}void retain(){refs++;}void release(){releaseCalls++;CHECK(refs);if(!--refs)delete this;}};
+class OSData:public OSObject{public:uint8_t bytes[32];~OSData(){CHECK(liveData);liveData--;}
+ static OSData*withBytes(const void*p,unsigned n){CHECK(p&&n==32);if(++allocCalls==allocFailAt)return nullptr;OSData*d=new OSData;liveData++;memcpy(d->bytes,p,n);return d;}
+};
 class IORegistryEntry{public:
+ OSData*data[2]={};
+ void clear(){for(auto&d:data)if(d){d->release();d=nullptr;}}
  static IORegistryEntry*getRegistryRoot(){static IORegistryEntry r;return rootMissing?nullptr:&r;}
- bool setProperty(const char*k,const void*p,unsigned n){CHECK(n==32&&p);CHECK(propertyCalls<3);keys[propertyCalls++]=k;return propertyCalls!=failAt;}
+ bool setProperty(const char*k,OSObject*p){CHECK(p&&propertyCalls<2);unsigned i=propertyCalls;keys[propertyCalls++]=k;if(propertyCalls==failAt)return false;CHECK(!data[i]);p->retain();data[i]=static_cast<OSData*>(p);return true;}
  bool setProperty(const char*k,const char*p){CHECK(p&&propertyCalls==2);keys[propertyCalls++]=k;return propertyCalls!=failAt;}
 };
 static void ziyi_gpu_diag_mark_assets(){CHECK(propertyCalls==3);marked++;}
 extern "C" void ziyi_gpu_diag_publish_snapshot(void){CHECK(marked==1);snapshots++;}
 '''+function(svc,'extern "C" int ziyi_gpu_diag_app(')+r'''
-static void reset(){failAt=propertyCalls=marked=snapshots=rootMissing=0;memset(keys,0,sizeof(keys));}
+static void reset(){rootMissing=0;IORegistryEntry::getRegistryRoot()->clear();CHECK(!liveData);failAt=propertyCalls=marked=snapshots=allocFailAt=allocCalls=releaseCalls=0;memset(keys,0,sizeof(keys));}
 int main(){uint8_t binary[32]={1},info[32]={2};const char*valid="/Applications/GPUBuddy-g36-1234abcd.app";
  const char*invalid[]={"","/Applications/GPUBuddy.app","/Applications/GPUBuddy-g36-.app","/Applications/GPUBuddy-g36-123.app","/Applications/GPUBuddy-g36-1234ABCD.app","/Applications/GPUBuddy-g36-1234abcd.app/x","/Applications/GPUBuddy-g36-1234abcd.appx","/Applications/GPUBuddy-g36-1234abcd0.app","/tmp/GPUBuddy-g36-1234abcd.app"};
  for(const char*p:invalid){reset();CHECK(!ziyi_gpu_diag_app(p,binary,info)&&!propertyCalls&&!marked&&!snapshots);}
  reset();CHECK(!ziyi_gpu_diag_app(nullptr,binary,info));CHECK(!ziyi_gpu_diag_app(valid,nullptr,info));CHECK(!ziyi_gpu_diag_app(valid,binary,nullptr));CHECK(!propertyCalls);
  reset();rootMissing=1;CHECK(!ziyi_gpu_diag_app(valid,binary,info)&&!propertyCalls);
- for(unsigned i=1;i<=3;i++){reset();failAt=i;CHECK(!ziyi_gpu_diag_app(valid,binary,info));CHECK(propertyCalls==i&&!marked&&!snapshots);}
+ for(unsigned i=1;i<=2;i++){reset();allocFailAt=i;CHECK(!ziyi_gpu_diag_app(valid,binary,info));CHECK(allocCalls==i&&!propertyCalls&&!liveData&&!marked&&!snapshots&&releaseCalls==i-1);}
+ for(unsigned i=1;i<=3;i++){reset();failAt=i;CHECK(!ziyi_gpu_diag_app(valid,binary,info));CHECK(propertyCalls==i&&!marked&&!snapshots&&releaseCalls==2);CHECK(liveData==(i==1?0:i==2?1:2));}
  reset();CHECK(ziyi_gpu_diag_app(valid,binary,info)&&propertyCalls==3&&marked==1&&snapshots==1);
+ CHECK(liveData==2&&allocCalls==2&&releaseCalls==2);IORegistryEntry*r=IORegistryEntry::getRegistryRoot();CHECK(!memcmp(r->data[0]->bytes,binary,32)&&!memcmp(r->data[1]->bytes,info,32));
+ binary[0]=3;info[0]=4;CHECK(r->data[0]->bytes[0]==1&&r->data[1]->bytes[0]==2);
  CHECK(!strcmp(keys[0],GPD_APP_BINARY_HASH_PROPERTY)&&!strcmp(keys[1],GPD_APP_INFO_HASH_PROPERTY)&&!strcmp(keys[2],GPD_APP_PATH_PROPERTY));
- puts("G37_ACTUAL_APP_METADATA_PASS exactVersionedPath binaryInfoBeforePath propertyRefusals noRuntimeDependency");}
+ reset();CHECK(!liveData);
+ puts("G37_ACTUAL_APP_METADATA_PASS exactVersionedPath binaryInfoBeforePath propertyRefusals allocationRefusals copiedImmutableHashes balancedOwnership noRuntimeDependency");}
 '''
  (out/'metadata.cpp').write_text(cpp)
  env=dict(os.environ);cc=Path(a.cc)

@@ -363,8 +363,8 @@
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "dc99b3f099094b7881fbf45506ca3dd54ca8df4d6ba7b30eb8a3a5135f2a2153",
-      "bytes": 11221
+      "afterSHA256": "dfd961808ae2682552c1080b02478de7e5991d116c933964b87b90ce2e5c245d",
+      "bytes": 11629
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -660,7 +660,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "3794c7ecfbd3c03ec1e57da3604e111cb2fcc58f15ed704a998d117e1943d2dd",
+  "patchSHA256": "758d3293482f98c6861ced430e74d32f83db3f339d5222b4ff398ed1c0075671",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -704,6 +704,11 @@
       "sha256": "7c53d2fe477b57295d838b6f5fc57ca004d75288b94caa9643288a3d95036d80"
     }
   ],
-  "publicationParent": "532ea1a254caa85a688ff35897383e54ae8a9512",
-  "diagnosticsScope": "G37 independent GPU Buddy registration, strict device facts and bounded CPU kernel HUD; native pending"
+  "publicationParent": "82accb8d69de01dd08e21fb8e9cdaa149d242fe1",
+  "diagnosticsScope": "G37 independent GPU Buddy registration, strict device facts and bounded CPU kernel HUD; native pending",
+  "runtimeCompatibilityFix": {
+    "derivedFromManifestSHA256": "e4d402971dafa5dec1920daaa404ab990289e1ffe95ec7f42b07052a3a1433a2",
+    "reason": "XNU8796 const-safe OSData hash copy/registry reference ownership; no qualifier weakened",
+    "previousRun": 48986295221
+  }
 }

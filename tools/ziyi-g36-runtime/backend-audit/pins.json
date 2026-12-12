@@ -1,5 +1,5 @@
 {
-  "result": "G36_V5_AUDIT_SOURCE_PINS",
+  "result": "G37_CONST_SAFE_METADATA_SOURCE_PINS",
   "stageManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "translationUnits": [
     "ZiyiRuntimeCore.c",
@@ -218,7 +218,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
-      "sha256": "dc99b3f099094b7881fbf45506ca3dd54ca8df4d6ba7b30eb8a3a5135f2a2153"
+      "sha256": "dfd961808ae2682552c1080b02478de7e5991d116c933964b87b90ce2e5c245d"
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -280,5 +280,7 @@
       "path": "pexpert/arm/pe_serial.c",
       "sha256": "4d90d6b1cdc4d6e803559cbdb6bf08c2af68c2fca357ecd5fe1a328338a1fb47"
     }
-  ]
+  ],
+  "derivedFromPinsSHA256": "83185304712936d1458601c5e05be68a6ede322912a095da0e6f7f461262b13f",
+  "derivation": "Only ZiyiRuntimeService.cpp hash changes for const-safe OSData copy; 67 paths and other66 hashes unchanged"
 }

@@ -11,6 +11,7 @@
 #include <IOKit/IOPlatformExpert.h>
 #include <IOKit/IOLib.h>
 #include <libkern/c++/OSSymbol.h>
+#include <libkern/c++/OSData.h>
 #include <mach/kmod.h>
 #include <string.h>
 extern "C" void proc_selfname(char *,int);
@@ -203,7 +204,12 @@ extern "C" int ziyi_gpu_diag_app(const char*path,const uint8_t binary[32],const 
  const char*p=path+sizeof(prefix)-1;for(unsigned i=0;i<8;i++)if(!((p[i]>='0'&&p[i]<='9')||(p[i]>='a'&&p[i]<='f')))return 0;
  if(strcmp(p+8,".app"))return 0;
  IORegistryEntry*root=IORegistryEntry::getRegistryRoot();if(!root)return 0;
- if(!root->setProperty(GPD_APP_BINARY_HASH_PROPERTY,binary,32)||!root->setProperty(GPD_APP_INFO_HASH_PROPERTY,info,32)||
-    !root->setProperty(GPD_APP_PATH_PROPERTY,path))return 0;
+ // XNU 8796's byte overload takes void*. OSData's const API copies both
+ // caller-owned hashes, and registry properties retain their own references.
+ OSData*binaryData=OSData::withBytes(binary,32);if(!binaryData)return 0;
+ OSData*infoData=OSData::withBytes(info,32);if(!infoData){binaryData->release();return 0;}
+ bool hashes=root->setProperty(GPD_APP_BINARY_HASH_PROPERTY,binaryData)&&root->setProperty(GPD_APP_INFO_HASH_PROPERTY,infoData);
+ binaryData->release();infoData->release();
+ if(!hashes||!root->setProperty(GPD_APP_PATH_PROPERTY,path))return 0;
  ziyi_gpu_diag_mark_assets();ziyi_gpu_diag_publish_snapshot();return 1;
 }
