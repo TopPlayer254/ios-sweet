@@ -1,5 +1,5 @@
 {
-  "result": "G37_DIAGNOSTIC_DELIVERY_SOURCE_FROZEN",
+  "result": "G37_DIAGNOSTIC_DELIVERY_SOURCE_DERIVED_HOST_FORMAT_FIX",
   "files": [
     {
       "path": "pack.py",
@@ -8,8 +8,8 @@
     },
     {
       "path": "test-host.py",
-      "bytes": 13826,
-      "sha256": "db54966594587455d8d9f0a7dffa039f076e9909daf730bca7f93f22afff5ab3"
+      "bytes": 14253,
+      "sha256": "c0e81187c57cce8f83fb554ba80ccc9395b8576cab2b1ba07368689bc8183606"
     },
     {
       "path": "README.md",
@@ -27,5 +27,8 @@
   "phoneOperated": false,
   "HFSWrites": false,
   "nativeQualification": false,
-  "codeSignatureQualification": false
+  "codeSignatureQualification": false,
+  "derivedFromOriginalManifestSHA": "ef166c08264a239fda8dc5985b2ae707aff591eab8216722876489abf0571c50",
+  "derivedFromOriginalManifestLocation": "Artifacts/ziyi/ios-sweet/20261211-g37-full-kernel-package-v4/package/backend-tests/gpu-diagnostic-delivery-20261211/source-manifest.json",
+  "derivation": "Only test-host.py adapts two sprintf hex conversions in the derived host model to bounded length-asserted snprintf for Xcode 16 Werror; historical fixture and production sources remain byte-identical."
 }

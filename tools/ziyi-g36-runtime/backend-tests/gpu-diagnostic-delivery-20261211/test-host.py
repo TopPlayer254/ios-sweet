@@ -52,6 +52,12 @@ def main():
     old_parent='if(!strcmp(p,"/Applications")||!strcmp(p,"/System/Library/Extensions"))return 1;'
     new_parent='if(!strcmp(p,"/Applications")||!strcmp(p,"/System/Library/Extensions")||!strcmp(p,"/usr/libexec")||!strcmp(p,"/System/Library/LaunchDaemons"))return 1;'
     assert old_parent in model and model!=original;model=model.replace(old_parent,new_parent)
+    # Xcode 16 deprecates sprintf under -Werror. Adapt only the derived host
+    # peer; keep the historical fixture, SHA vectors and production bytes exact.
+    old_hex='sprintf(hex+2*j,"%02x",d[j]);'
+    new_hex='assert(snprintf(hex+2*j,sizeof(hex)-2*j,"%02x",d[j])==2);'
+    assert model.count(old_hex)==2
+    model=model.replace(old_hex,new_hex)
     (frozen/'test_assets_model.c').write_text(model,encoding='utf-8');(frozen/'validate_case.c').write_text(VALIDATOR,encoding='utf-8')
     (frozen/'pack.py').write_bytes((P/'pack.py').read_bytes());(frozen/'legacy-pack.py').write_bytes((OLD/'pack.py').read_bytes())
     pack=module(frozen/'pack.py','diag_pack');legacy=module(frozen/'legacy-pack.py','legacy_pack')
@@ -147,7 +153,7 @@ def main():
     frozen_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in frozen.iterdir() if p.is_file()}
     record=dict(result='G37_DIAGNOSTIC_CAPSULE_ACTUAL_PARSER_MODEL_PASS',native=False,phoneOperated=False,HFSWrites=False,ciOperated=False,ASAN=True,UBSAN=True,
         actualParserCompiled=True,cryptoPeer='Unmodified pinned G36 SHA256 implementation; known vectors in reused model',
-        VFSModel='Existing test_assets.c with only flags1/3 accepted and two preexisting auxiliary parent directories added to model; production untouched',
+        VFSModel='Existing test_assets.c with only flags1/3 accepted and two preexisting auxiliary parent directories added and two bounded, length-asserted snprintf hex conversions in model; historical fixture/production untouched',
         productionSourceSHA256=hashes,compiledProductionSources=['assets.c','sha256.c'],frozenInputSHA256=frozen_hashes,originalVFSModelSHA256=hashlib.sha256(original_raw).hexdigest(),
         oldPackerSHA256=hashlib.sha256((OLD/'pack.py').read_bytes()).hexdigest(),capsuleCases=len(cases),inputRefusals=input_cases,
         deterministicCapsule=True,bothAuxiliaryContentsAffectRelativeAssetID=True,noPathHashCycle=True,actualAppleArtifactsUsed=False,cases=cases,commands=logs)
