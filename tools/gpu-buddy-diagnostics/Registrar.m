@@ -6,15 +6,16 @@
 #import <objc/runtime.h>
 #import <CommonCrypto/CommonDigest.h>
 #import "Registry.h"
+#include "PathPolicy.h"
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <dirent.h>
 #include <errno.h>
 #include <mach/mach.h>
-#include <servers/bootstrap.h>
 #include <signal.h>
 #include <string.h>
+#include <dlfcn.h>
 
 static NSString *const Store=@"/private/var/db/ziyi-gpu-buddy-registration-20261211";
 static NSString *Failure=@"unspecified refusal";
@@ -38,7 +39,7 @@ static int OpenNoLinks(NSString *path) {
  NSArray *parts=path.pathComponents;if(parts.count<2)return -1;
  int dir=open("/",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);if(dir<0)return -1;
  for(NSUInteger i=1;i<parts.count;i++){
-  int next=openat(dir,[parts[i] fileSystemRepresentation],O_RDONLY|O_NOFOLLOW|O_CLOEXEC|(i+1<parts.count?O_DIRECTORY:0));
+  int next=openat(dir,[parts[i] fileSystemRepresentation],O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK|(i+1<parts.count?O_DIRECTORY:0));
   close(dir);if(next<0)return -1;dir=next;
  }
  return dir;
@@ -65,6 +66,26 @@ static BOOL SafePath(NSString *path,BOOL rootOnly,BOOL allowMissing) {
     (i+1<parts.count&&!S_ISDIR(st.st_mode)))return Refuse([@"Unsafe path: " stringByAppendingString:cursor]);
  }
  return YES;
+}
+static BOOL SafeAppPath(NSString *path,NSString *bundle) {
+ if(![path isEqual:bundle]&&![path hasPrefix:[bundle stringByAppendingString:@"/"]])return Refuse(@"App path escaped pinned bundle");
+ if(!path.isAbsolutePath||![path isEqual:path.stringByStandardizingPath])return Refuse(@"Noncanonical app path");
+ int fd=open("/",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);struct stat root;
+ if(fd<0)return Refuse(@"App root descriptor unavailable");
+ if(fstat(fd,&root)||!S_ISDIR(root.st_mode)||root.st_uid||(root.st_mode&0022)){close(fd);return Refuse(@"Unsafe physical root");}
+ NSArray *parts=path.pathComponents;NSString *cursor=@"/";BOOL ok=YES;
+ for(NSUInteger i=1;i<parts.count;i++){
+  cursor=[cursor stringByAppendingPathComponent:parts[i]];
+  int next=openat(fd,[parts[i] fileSystemRepresentation],O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK|(i+1<parts.count?O_DIRECTORY:0));
+  if(next<0){ok=NO;break;}
+  struct stat st;
+  if(fstat(next,&st)){close(next);ok=NO;break;}
+  uint32_t kind=S_ISDIR(st.st_mode)?GPD_NODE_DIRECTORY:S_ISREG(st.st_mode)?GPD_NODE_REGULAR:GPD_NODE_OTHER;
+  if(!gpd_app_node_allowed([cursor isEqual:@"/Applications"],st.st_uid,st.st_gid,st.st_mode&07777,
+    st.st_ino,kind,st.st_dev==root.st_dev)){close(next);ok=NO;break;}
+  close(fd);fd=next;
+ }
+ close(fd);return ok||Refuse([@"Unsafe pinned app component: " stringByAppendingString:cursor]);
 }
 static NSString *HashFile(NSString *path,struct stat *observed) {
  int fd=OpenNoLinks(path);struct stat a,b;
@@ -112,10 +133,10 @@ static BOOL ValidateApp(NSString *path,NSString *binaryHash,NSString *infoHash) 
  NSString *suffix=[path substringWithRange:NSMakeRange(27,8)];
  if(suffix.length!=8||[suffix rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdef"] invertedSet]].location!=NSNotFound)
   return Refuse(@"App path suffix is not lowercase eight-digit hex");
- if(!SafePath(path,YES,NO))return NO;
+ if(!SafeAppPath(path,path))return NO;
  NSDirectoryEnumerator *e=[NSFileManager.defaultManager enumeratorAtPath:path];if(!e)return Refuse(@"App enumeration failed");
  NSUInteger count=0;
- for(NSString *relative in e){if(++count>1024||!SafePath([path stringByAppendingPathComponent:relative],YES,NO))return Refuse(@"Unsafe app contents");}
+ for(NSString *relative in e){if(++count>1024||!SafeAppPath([path stringByAppendingPathComponent:relative],path))return Refuse(@"Unsafe app contents");}
  NSString *executable=[path stringByAppendingPathComponent:@"GPUBuddy"],*info=[path stringByAppendingPathComponent:@"Info.plist"];
  if(![HashFile(executable,NULL) isEqualToString:binaryHash]||![HashFile(info,NULL) isEqualToString:infoHash])return Refuse(@"App executable/Info.plist hash mismatch");
  NSData *infoBytes=ReadFileSafe(info);NSDictionary *plist=infoBytes?[NSPropertyListSerialization propertyListWithData:infoBytes options:NSPropertyListImmutable format:NULL error:nil]:nil;
@@ -208,7 +229,14 @@ static id InvokeObject(id target,NSString *name,id argument,BOOL one) {
  [i invoke];__unsafe_unretained id result=nil;[i getReturnValue:&result];return result;
 }
 static BOOL ServiceAvailable(const char *name) {
- mach_port_t p=MACH_PORT_NULL;kern_return_t k=bootstrap_look_up(bootstrap_port,name,&p);
+ /* The iPhoneOS SDK omits servers/bootstrap.h. Resolve the stable Mach-port
+  * function/data symbols at runtime and refuse availability if either is absent. */
+ typedef kern_return_t (*LookupFn)(mach_port_t,const char *,mach_port_t *);
+ static LookupFn lookup;static mach_port_t *bootstrap;static dispatch_once_t once;
+ dispatch_once(&once,^{lookup=(LookupFn)dlsym(RTLD_DEFAULT,"bootstrap_look_up");
+  bootstrap=(mach_port_t *)dlsym(RTLD_DEFAULT,"bootstrap_port");});
+ if(!lookup||!bootstrap||*bootstrap==MACH_PORT_NULL)return NO;
+ mach_port_t p=MACH_PORT_NULL;kern_return_t k=lookup(*bootstrap,name,&p);
  if(k==KERN_SUCCESS&&p!=MACH_PORT_NULL){mach_port_deallocate(mach_task_self(),p);return YES;}return NO;
 }
 static int Register(void) {

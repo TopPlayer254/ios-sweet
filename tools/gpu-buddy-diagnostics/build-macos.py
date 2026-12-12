@@ -31,7 +31,7 @@ common=['xcrun','--sdk','iphoneos','clang','-target','arm64-apple-ios16.0','-isy
 run('compile-app',common+[P/'main.m',P/'Registry.m',P/'BuddyCheck.c','-framework','UIKit',
  '-framework','Foundation','-framework','Metal','-framework','QuartzCore','-framework','CoreGraphics','-o',app/'GPUBuddy'])
 registrar=O/'GPUBuddyRegistrar'
-run('compile-registrar',common+[P/'Registrar.m',P/'Registry.m','-framework','Foundation','-o',registrar])
+run('compile-registrar',common+[P/'Registrar.m',P/'Registry.m',P/'PathPolicy.c','-framework','Foundation','-o',registrar])
 info=dict(CFBundleIdentifier='org.ziyi.GPUBuddy',CFBundleExecutable='GPUBuddy',CFBundleName='GPU Buddy',
  CFBundleDisplayName='GPU Buddy',CFBundlePackageType='APPL',CFBundleShortVersionString='0.2',CFBundleVersion='2',
  MinimumOSVersion='16.0',LSRequiresIPhoneOS=True,UIDeviceFamily=[1],

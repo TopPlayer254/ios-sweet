@@ -194,8 +194,46 @@ jobs:
           ls dxb/patches
 
       - name: Deps
+        timeout-minutes: 5
         run: |
-          brew install jq gum bash cmake ninja
+          set -euo pipefail
+          # Intel Homebrew now builds from source. Use the runner's tested tools;
+          # refuse missing/broken tools rather than silently rebuilding dependencies.
+          test "$(uname -m)" = x86_64
+          for tool in jq cmake ninja bash; do command -v "$tool"; done
+          jq --version
+          cmake --version
+          ninja --version
+          /bin/bash --version
+          python3 - <<'PY'
+          import re, subprocess
+          for tool, args, minimum in (
+              ('jq', ['--version'], (1, 6)),
+              ('cmake', ['--version'], (3, 20)),
+              ('ninja', ['--version'], (1, 10)),
+              ('/bin/bash', ['--version'], (3, 2)),
+          ):
+              text = subprocess.check_output([tool, *args], text=True)
+              match = re.search(r'(\d+)\.(\d+)', text)
+              assert match and tuple(map(int, match.groups())) >= minimum, text
+          PY
+          test "$(printf '{"ok":true}' | jq -r '.ok')" = true
+          cmake -E echo preinstalled-cmake-ok
+          /bin/bash -n dxb/build.sh
+          /bin/bash -n tools/ziyi-wifi/donor/tools/mk-ath11k.sh
+          /bin/bash dxb/build.sh --help > u1-evidence/dxb-help.txt
+          # DXB checks gum exists even with MACOS_VERSION supplied. Install the
+          # genuine pinned binary, not gum's Go module/source dependency tree.
+          GUM_URL=https://github.com/charmbracelet/gum/releases/download/v0.17.0/gum_0.17.0_Darwin_x86_64.tar.gz
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$GUM_URL" -o "$RUNNER_TEMP/gum.tar.gz"
+          printf '%s  %s\n' cd66576aeebe6cd19c771863c7e8d696e0e1d5387d1e7075666baa67c2052e53 "$RUNNER_TEMP/gum.tar.gz" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/gum-extract"
+          tar xzf "$RUNNER_TEMP/gum.tar.gz" -C "$RUNNER_TEMP/gum-extract" gum_0.17.0_Darwin_x86_64/gum
+          # DXB deliberately resets PATH to include /usr/local/bin.
+          sudo install -m 755 "$RUNNER_TEMP/gum-extract/gum_0.17.0_Darwin_x86_64/gum" /usr/local/bin/gum
+          gum --version | tee u1-evidence/gum-version.txt
+          gum --version | grep -F '0.17.0'
+          gum style ci-dependency-smoke > u1-evidence/gum-smoke.txt
           # build.sh only checks that xcodes exists (Xcode is preinstalled); no bottle on macOS 14
           printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
           sudo chmod +x /usr/local/bin/xcodes
@@ -220,9 +258,26 @@ jobs:
           cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined tools/ziyi-wifi/test_open_join.c -o u1-evidence/test-open-join
           u1-evidence/test-open-join > u1-evidence/test-open-join.log
       - name: LLVM inspection tools for fresh station build
+        timeout-minutes: 2
         run: |
-          brew list --versions llvm || brew install llvm
-          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          set -euo pipefail
+          # The qualified Intel image includes LLVM 18.1.8 as llvm@18, not llvm.
+          # Keep the actual nm/size auditors; no source-build or fake-tool fallback.
+          LLVM_BIN=/usr/local/opt/llvm@18/bin
+          test -x "$LLVM_BIN/llvm-nm"
+          test -x "$LLVM_BIN/llvm-size"
+          "$LLVM_BIN/llvm-nm" --version | tee u1-evidence/llvm-nm-version.txt
+          "$LLVM_BIN/llvm-size" --version | tee u1-evidence/llvm-size-version.txt
+          "$LLVM_BIN/llvm-nm" --version | grep -F '18.1.8'
+          "$LLVM_BIN/llvm-size" --version | grep -F '18.1.8'
+          printf 'extern int ziyi_deps_external; int ziyi_deps_probe(void) { return ziyi_deps_external; }\n' > "$RUNNER_TEMP/llvm-probe.c"
+          xcrun clang -target arm64-apple-ios16.0 -ffreestanding -c "$RUNNER_TEMP/llvm-probe.c" -o "$RUNNER_TEMP/llvm-probe.o"
+          "$LLVM_BIN/llvm-nm" --defined-only "$RUNNER_TEMP/llvm-probe.o" | tee u1-evidence/llvm-probe-defined.txt
+          grep -F '_ziyi_deps_probe' u1-evidence/llvm-probe-defined.txt
+          "$LLVM_BIN/llvm-nm" -u --format=just-symbols "$RUNNER_TEMP/llvm-probe.o" | tee u1-evidence/llvm-probe-undefined.txt
+          grep -Fx '_ziyi_deps_external' u1-evidence/llvm-probe-undefined.txt
+          "$LLVM_BIN/llvm-size" "$RUNNER_TEMP/llvm-probe.o" | tee u1-evidence/llvm-probe-size.txt
+          echo "$LLVM_BIN" >> "$GITHUB_PATH"
       - name: Compile pinned ath11k with explicit open station support
         run: |
           python3 tools/ziyi-wifi/prepare.py --stage "$RUNNER_TEMP/ziyi-wifi"

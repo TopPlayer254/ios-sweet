@@ -23,8 +23,8 @@
     },
     {
       "path": "Registrar.m",
-      "bytes": 17912,
-      "sha256": "5b7a354997e3cbbaf2018c2ceefb2151fe0335bd219476c2f2d5579d1faac99f"
+      "bytes": 19825,
+      "sha256": "ab9546d4364d9245018324ce9acc51dc269a001b76be221d93cfe0281d57ad15"
     },
     {
       "path": "BuddyCheck.c",
@@ -43,8 +43,8 @@
     },
     {
       "path": "build-macos.py",
-      "bytes": 4826,
-      "sha256": "d1f8a10886b48a19453761cef2bbaee8ea16be4fd5bf2ab10b19a7a896cc39f8"
+      "bytes": 4843,
+      "sha256": "c48097b5d94722f3534285843a30a6f2d54f70cae4fcb0bb46fe5d901eed7edc"
     },
     {
       "path": "launchd.plist",
@@ -58,8 +58,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 5870,
-      "sha256": "6a921701ab440cd25fa971d78f8fd26494e69f7c882923e355516de9f0e5afc5"
+      "bytes": 7881,
+      "sha256": "8b890b108b16b9b422787397c83bcccd42e26087e3ab00a0e798efa85daac0e7"
     },
     {
       "path": "test_checker.c",
@@ -72,14 +72,29 @@
       "sha256": "0892b1a674aa3b37dfed57d6898336293e59e42215afcd12076025209186d6ac"
     },
     {
+      "path": "PathPolicy.c",
+      "bytes": 434,
+      "sha256": "20ec985d5f078e2cbca12be16e65441a210ddf2f527c4200d4060e6e03fc3f37"
+    },
+    {
+      "path": "PathPolicy.h",
+      "bytes": 484,
+      "sha256": "59b3a1cba8fa7f6a4d3d8812c179c19f47edd402e82508a2eaf27b0838952685"
+    },
+    {
+      "path": "test_path_policy.c",
+      "bytes": 1260,
+      "sha256": "a1202a31e5fea4794036e65389f995a421d4da68522a9759e0207f1082013ef6"
+    },
+    {
       "path": "validate-source.py",
-      "bytes": 2464,
-      "sha256": "146bf0c3b21f6523fbec9eb0748746d79758ca2e0e3a3e1777604bfffc7cea1f"
+      "bytes": 2518,
+      "sha256": "f730982b742d1ba40e1ce89daa94cd666a618072d534b148fe76f5216b8fe69b"
     },
     {
       "path": "freeze-source.py",
-      "bytes": 1508,
-      "sha256": "a545d65a23f4937aa1d0713cab7625d400031a758989e7eefe6ab39a11d0d88f"
+      "bytes": 1559,
+      "sha256": "29a208b75cbb08923abce163aef3fd22887d4459f49e627d5fd9de2a3e9d4233"
     },
     {
       "path": "Assets.xcassets/AppIcon.appiconset/Contents.json",
@@ -146,7 +161,7 @@
   },
   "validation": {
     "path": "validation-v1/result.json",
-    "sha256": "9091ef7fe13019bef7fa5662cb9f193e63882e1d8d9a1f4c179a0cd156616c40",
+    "sha256": "dfaf675285d528ac29dd36363146ad53bc316c2a5d031b7fee86c5d2fe3ae5d9",
     "actualIOSCompile": false
   },
   "readOnlyDiscovery": {

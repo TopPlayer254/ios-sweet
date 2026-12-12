@@ -8,7 +8,7 @@ a=ap.parse_args();O=a.out.resolve();O.mkdir(parents=True,exist_ok=False)
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 env=os.environ.copy();env['PATH']=str(a.cc.resolve().parent)+os.pathsep+env['PATH']
 logs=[]
-for name,sources in [('checker',['test_checker.c','BuddyCheck.c']),('status',['test_status.c'])]:
+for name,sources in [('checker',['test_checker.c','BuddyCheck.c']),('status',['test_status.c']),('path-policy',['test_path_policy.c','PathPolicy.c'])]:
  exe=O/(name+'.exe');cmd=[str(a.cc),'-std=c11','-O2','-Wall','-Wextra','-Werror','-I',str(P),*[str(P/s)for s in sources],'-o',str(exe)]
  q=subprocess.run(cmd,capture_output=True,text=True,env=env);(O/(name+'-compile.log')).write_text(q.stdout+q.stderr)
  assert q.returncode==0,q.stdout+q.stderr

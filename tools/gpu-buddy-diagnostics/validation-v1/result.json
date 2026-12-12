@@ -1,0 +1,13 @@
+{
+  "result": "GPU_BUDDY_SOURCE_AND_C_FIXTURES_PASS",
+  "logs": [
+    "GPU_BUDDY_CHECKER_HOST_PASS pixels4096 triangle512 background3584 bitRefusals3656 syntheticOnly1",
+    "GPU_STATUS_CONTRACT_HOST_PASS bytes128 recentBoundary failureRefusals syntheticOnly1",
+    "GPU_APP_PATH_POLICY_HOST_PASS rootOwned stockParent wrongUIDGIDModeInode symlink otherPath filesystemRefusals"
+  ],
+  "sourceContractSHA256": "f98b6ffce59ee59b63bd8c3ea32412cf9b09e942f2dadfccf88b0ff45b268267",
+  "actualIOSCompile": false,
+  "actualIOSSigning": false,
+  "registrationNativeProven": false,
+  "phoneOperated": false
+}

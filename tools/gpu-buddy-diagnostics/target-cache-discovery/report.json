@@ -1,0 +1,392 @@
+{
+  "result": "HFS_READONLY_PASS",
+  "phone": false,
+  "sourceCache": null,
+  "writeAttempts": 0,
+  "readBytes": 1048576,
+  "blocks": [
+    {
+      "offset": 0,
+      "bytes": 65536,
+      "sha256": "c1867253375f8916e637b66f6b3fa38a0e1a4c4d2121d476c08fb58575411057"
+    },
+    {
+      "offset": 262144,
+      "bytes": 65536,
+      "sha256": "7593c2a9863cb8d0e7d84b0638f83d3c37c4d890c834f52dbd49e2e83c6690bd"
+    },
+    {
+      "offset": 132382720,
+      "bytes": 65536,
+      "sha256": "017dec074bed1bbdfb9d74262fe7540b20b5d127f918917f2e22ba4e75d377a9"
+    },
+    {
+      "offset": 5505024,
+      "bytes": 65536,
+      "sha256": "870be0a1172aa256ec6f0820ef154c2a99c9f65c5af370f45b1d9081c1c6cde2"
+    },
+    {
+      "offset": 133890048,
+      "bytes": 65536,
+      "sha256": "f091aaa7bedb06816f35ea8b2d0926e643e525026baffc17de3064272f1ee69b"
+    },
+    {
+      "offset": 154468352,
+      "bytes": 65536,
+      "sha256": "925fddab2bd75b04b2bb0580bd0e97627cffc35844c8bc50bff81b676ac6f862"
+    },
+    {
+      "offset": 132448256,
+      "bytes": 65536,
+      "sha256": "7a97af1c0ed9fc82fc5ae3f25a0d46c911beb1f2833e7c832a1497be7a109709"
+    },
+    {
+      "offset": 133365760,
+      "bytes": 65536,
+      "sha256": "d775d115e5f29cc54aaed68c4e391cbd9fd6d7c9fa4ea7797d10093b1bf8b017"
+    },
+    {
+      "offset": 135069696,
+      "bytes": 65536,
+      "sha256": "336798886fcf42037cbefb85702b11bc10d99d80908a87d60fa0808e5ca760a2"
+    },
+    {
+      "offset": 142344192,
+      "bytes": 65536,
+      "sha256": "a461ca09561cb6b5baafe1b518658ed0cce8dbbb14745e749ca760cc0127fb21"
+    },
+    {
+      "offset": 141819904,
+      "bytes": 65536,
+      "sha256": "8346afe784bd38b799d0310f7382f7cfa927d218269623ecda9f549f920657ca"
+    },
+    {
+      "offset": 141885440,
+      "bytes": 65536,
+      "sha256": "0dca0f748cba0e6c5dc4637d33752fa6c7cd40445430d5e0f808e5d8ab4505f9"
+    },
+    {
+      "offset": 148307968,
+      "bytes": 65536,
+      "sha256": "5d4e45aca75457921527a2c70d59d25078e41a570864d71552d0f9da6a4eba27"
+    },
+    {
+      "offset": 134283264,
+      "bytes": 65536,
+      "sha256": "c77a63103d871ae7da9d94753adf86a024cab8d84a133f39d2bb63589bd72a5c"
+    },
+    {
+      "offset": 1018757120,
+      "bytes": 65536,
+      "sha256": "dc8124760be355afbd7a759cfc64f8fafc66aab57f3557af0dc72bec0a43c7d9"
+    },
+    {
+      "offset": 1018888192,
+      "bytes": 65536,
+      "sha256": "0876b56a7c88aaf88577b6fdecebb61b7ee447b5996f52dae7918f4802d3020b"
+    }
+  ],
+  "volumeAttributes": "0x80002100",
+  "journalReplayed": false,
+  "files": [
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.lsd.plist",
+      "status": 0,
+      "bytes": 792,
+      "localFile": "000-com.apple.lsd.plist",
+      "sha256": "9728a545bd4cdde11d2f264ef547c5a15717964d8029b37fa71ffa23010b3a78",
+      "interesting": {}
+    },
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.mobile.installd.plist",
+      "status": 0,
+      "bytes": 664,
+      "localFile": "001-com.apple.mobile.installd.plist",
+      "sha256": "4abce2ac51d7fe1bc4a6ec9011c33b3e0a889313f8b7ab09326846bb145edb2d",
+      "interesting": {}
+    }
+  ],
+  "listings": [
+    {
+      "path": "/private/var/mobile/Library/Caches",
+      "status": 0,
+      "entries": []
+    },
+    {
+      "path": "/private/var/mobile/Library",
+      "status": 0,
+      "entries": [
+        {
+          "name": ".localized",
+          "kind": 2,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "AddressBook",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Application Support",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Caches",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Cookies",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "ExternalAccessory",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Inboxes",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Keyboard",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Logs",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Preferences",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Safari",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "WebClips",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        }
+      ]
+    },
+    {
+      "path": "/private/var/db",
+      "status": 0,
+      "entries": [
+        {
+          "name": "DumpPanic",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "ExtensibleSSO",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "Sandbox",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "UpdateMetrics",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "accessoryupdater",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "analyticsd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "astris",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "biome",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "com.apple.dt.automationmode",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "com.apple.xpc.launchd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "com.apple.xpc.roleaccountd.staging",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "coreml",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "darwindaemon",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "datadetectors",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "diagnostics",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "diskimagesiod",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "findmydevice",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "fpsd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "gpsd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "knowledgegraphd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "lockdown",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "lsd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "mmaintenanced",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "nearbyd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "ondemand",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "reportmemoryexception",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "rmd",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "sysdiagnose",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "systemstats",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "timed",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "timezone",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        },
+        {
+          "name": "uuidtext",
+          "kind": 1,
+          "bytes": 0,
+          "flags": 0
+        }
+      ]
+    }
+  ]
+}

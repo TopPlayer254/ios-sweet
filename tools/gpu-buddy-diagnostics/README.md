@@ -18,7 +18,12 @@ mach_absolute_time nanoseconds domain as the kernel, with a 3-second stale limit
 The one-shot registrar takes no arguments. It requires root, the exact pinned
 `/Applications/GPUBuddy-g36-<8 lowercase hex>.app`, executable `GPUBuddy`, bundle
 identifier `org.ziyi.GPUBuddy`, version `2`, root ownership and nonwritable,
-nonsymlink app paths. It validates executable/Info hashes before and after backup.
+nonsymlink app contents. Its descriptor walk permits only the measured existing
+`/Applications` directory (uid501/gid501/mode0755/CNID23) as a nonroot ancestor;
+each component must belong to the same physical root filesystem. This matches
+the kernel's pinned parent exception. The versioned app and every descendant
+still require uid0 and no group/other writes. Other paths retain the original
+strict policy; the parent is never chowned/chmodded. It validates executable/Info hashes before and after backup.
 No GPU-ready bit is required. Parent delivery must publish pins after the complete
 app is verified, independently of GPU initialization outcome.
 
@@ -67,6 +72,22 @@ identity claim and does not establish target trust/entitlement acceptance.
 The parent capsule must install registrar/plist at the GPD_* fixed paths and app
 at the finalized versioned path; this source work installs nothing.
 
+This SDK/parent-fix v2 variant preserves the original frozen source, v1 SDK fix
+and both failed CIs.
+Intel run 48857266501 used actual iPhoneOS SDK18.5 and compiled the app, then
+refused registrar compilation because that SDK omits servers/bootstrap.h.
+The narrow fix imports dlfcn.h explicitly and dynamically resolves the existing
+bootstrap_look_up/bootstrap_port symbols using Mach types already declared by
+mach/mach.h. Missing symbols safely fail bounded LaunchServices availability.
+No GPU code, app code, registration scope or signing policy is expanded.
+The separate exact Applications parent exception fixes a source-proven refusal
+against the actual original HFS metadata; portable tests exercise the actual
+linked predicate for valid root/stock parents and uid/gid/mode/inode/type/path/
+filesystem refusals. Two byte-verified original v1 Registrar/manifest/build/
+validation/freezing-script backups are retained under backups.
+Signing was not reached in that failed run; the fixed registrar
+requires a new actual SDK compile before qualification.
+
 PC validation `validation-v1/result.json` passed the unchanged synthetic Metal
 readback checker (4096 pixels, 3656 bit refusals), status ABI/freshness/failure
 fixtures, plist bounds and Python syntax. Actual UIKit/registrar SDK compile,
@@ -75,10 +96,17 @@ Metal remain pending. Windows host checks do not substitute for those results.
 
 Target image discovery used only `scripts/ziyi-hfs-readonly.py --local` against
 `D:/ios-ziyi/20261023-ui-root-pc-v3-sparse/ziyi-ui-root.cdr`, never mounted/written.
-Reports in `target-cache-discovery` and `target-container-discovery` record zero
-write attempts and exact cached read blocks. The original image has empty lsd,
+Reports copied into `target-cache-discovery` and `target-container-discovery`
+record zero write attempts; original exact cached read blocks remain in the
+preserved sibling `gpu-buddy-20261211` evidence directories. The original image has empty lsd,
 mobile Caches and Shared/SystemGroup directories; that is not current device
 evidence. Its lsd launch plist identifies mobile and the required Mach services.
+Additional local path-stat evidence is retained at
+`Artifacts/ziyi/ios-sweet/20261211-gpubuddy-registrar-path-stat-v1/result.json`.
+It confirms uid0/gid0/mode0755 for `/`, `/private`, `/private/var`, and
+`/private/var/db`, so the strict backup-store parent gate has no corresponding
+known mismatch. Mobile cache paths intentionally use the separate nonroot cache
+policy. All metadata reads used the local file with a denied-write bridge.
 
 Private selector/entitlement research reference:
 [Procursus uicache.m](https://raw.githubusercontent.com/ProcursusTeam/uikittools-ng/main/uicache.m)

@@ -6,7 +6,7 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 assert (P/'GPUStatus.h').read_bytes()==(P.parent/'gpu-diagnostics-20261211/GPUStatus.h').read_bytes()
 names=['main.m','Registry.h','Registry.m','GPUStatus.h','Registrar.m','BuddyCheck.c','BuddyCheck.h',
  'BuddyShaders.metal','build-macos.py','launchd.plist','registrar-entitlements.plist','README.md',
- 'test_checker.c','test_status.c','validate-source.py','freeze-source.py']
+ 'test_checker.c','test_status.c','PathPolicy.c','PathPolicy.h','test_path_policy.c','validate-source.py','freeze-source.py']
 sources=[P/n for n in names]+[f for f in sorted((P/'Assets.xcassets').rglob('*'))if f.is_file()]
 base=P.parent/'gpu-buddy-20261203'
 manifest=dict(schema='GPD_APP_SOURCE_2',files=[dict(path=f.relative_to(P).as_posix(),bytes=f.stat().st_size,sha256=sha(f))for f in sources],
