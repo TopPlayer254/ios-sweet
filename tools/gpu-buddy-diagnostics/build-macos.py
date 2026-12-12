@@ -51,7 +51,7 @@ run('sign-app',['codesign','--force','--sign',a.sign,'--entitlements',appent,app
 run('verify-app',['codesign','--verify','--strict',app])
 run('app-entitlements',['codesign','-d','--entitlements',':-',app])
 for label,binary in [('app',app/'GPUBuddy'),('registrar',registrar)]:
- run(label+'-architecture',['lipo','-verify_arch','arm64',binary])
+ run(label+'-architecture',['lipo',binary,'-verify_arch','arm64'])
  run(label+'-macho',['otool','-l',binary])
 (O/'launchd.plist').write_bytes((P/'launchd.plist').read_bytes())
 with zipfile.ZipFile(O/'GPUBuddy.ipa','w',zipfile.ZIP_DEFLATED)as z:

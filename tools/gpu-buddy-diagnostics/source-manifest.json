@@ -44,7 +44,7 @@
     {
       "path": "build-macos.py",
       "bytes": 4843,
-      "sha256": "c48097b5d94722f3534285843a30a6f2d54f70cae4fcb0bb46fe5d901eed7edc"
+      "sha256": "9257060af00dbf7eb673194660971d3977b19797894db81656bb918ff8caccd7"
     },
     {
       "path": "launchd.plist",
