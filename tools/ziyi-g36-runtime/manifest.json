@@ -363,8 +363,8 @@
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "dfd961808ae2682552c1080b02478de7e5991d116c933964b87b90ce2e5c245d",
-      "bytes": 11629
+      "afterSHA256": "7c64c20ba661851f7ad65b0ea5d50de6b432cf9fb3967823faf78e710819cab6",
+      "bytes": 13741
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -524,8 +524,8 @@
       "path": "iokit/Kernel/arm/SweetFramebuffer.cpp",
       "new": false,
       "beforeSHA256": "66176b469e1eacfd0a386db7c087b4615880eac4cd2242c325948adcf079a8c2",
-      "afterSHA256": "ed4bd96f83850b3841746240f0d3216de4f5764843a1824f0a5a91048bbe4fe5",
-      "bytes": 22316
+      "afterSHA256": "3e44dbba0718f4d3faa403ccf5de1b5c81dce096a97f45a31d114780e052debd",
+      "bytes": 22378
     },
     {
       "path": "pexpert/arm/pe_serial.c",
@@ -538,8 +538,8 @@
       "path": "iokit/Kernel/ZiyiGPUHud.h",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "05434bc9b243baf4926c85bed8c2bc8def31a2f039538a97358de71ab398f464",
-      "bytes": 5701
+      "afterSHA256": "320ad5bd75247a25b51c8085384f1f531f4b269ebf579003623c11449fa846d1",
+      "bytes": 6116
     }
   ],
   "baselineSourcePins": {
@@ -660,7 +660,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "758d3293482f98c6861ced430e74d32f83db3f339d5222b4ff398ed1c0075671",
+  "patchSHA256": "b8a243eb86887b9b117cdac1262924fffecbf08abac50c518548365fae351658",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -704,11 +704,12 @@
       "sha256": "7c53d2fe477b57295d838b6f5fc57ca004d75288b94caa9643288a3d95036d80"
     }
   ],
-  "publicationParent": "82accb8d69de01dd08e21fb8e9cdaa149d242fe1",
+  "publicationParent": "d338b541aebf34508ef6182789cc8071cac25da7",
   "diagnosticsScope": "G37 independent GPU Buddy registration, strict device facts and bounded CPU kernel HUD; native pending",
   "runtimeCompatibilityFix": {
     "derivedFromManifestSHA256": "e4d402971dafa5dec1920daaa404ab990289e1ffe95ec7f42b07052a3a1433a2",
     "reason": "XNU8796 const-safe OSData hash copy/registry reference ownership; no qualifier weakened",
     "previousRun": 48986295221
-  }
+  },
+  "g38ParentManifest": "6b012402b562ca5a1cce9ceec79f9bb73f07e7f8c0e4c721be66783a5a504c6b"
 }

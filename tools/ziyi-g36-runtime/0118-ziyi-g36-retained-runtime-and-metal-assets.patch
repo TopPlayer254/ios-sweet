@@ -6678,7 +6678,7 @@
 +#endif
 --- /dev/null
 +++ b/iokit/Kernel/ZiyiGPUHud.h
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,110 @@
 +/* SPDX-License-Identifier: MIT
 + * CPU-only bounded renderer. No allocation, GPU access, locks or properties.
 + * Install beside GPUStatus.h in iokit/Kernel; include from arm/ via ../.
@@ -6686,6 +6686,9 @@
 +#ifndef ZIYI_GPU_HUD_H
 +#define ZIYI_GPU_HUD_H
 +#include "GPUStatus.h"
++#ifdef KERNEL
++extern "C" unsigned ziyi_g38_progress(unsigned *);
++#endif
 +#define ZGH_WIDTH 1080u
 +#define ZGH_HEIGHT 2400u
 +#define ZGH_STRIDE 4320u
@@ -6733,6 +6736,15 @@
 + case ZGH_IDLE:zgh_word(b,"READY IDLE");break;case ZGH_INIT:zgh_word(b,"INIT");break;
 + case ZGH_FAIL:zgh_word(b,"FAIL");break;case ZGH_STALE:zgh_word(b,"STATUS STALE");break;
 + default:zgh_word(b,"STATUS UNKNOWN");break;}
++ if(valid){
++  zgh_word(b," S ");zgh_uint(b,(uint32_t)s->ui_submits);
++  zgh_word(b," F ");zgh_uint(b,(uint32_t)s->ui_completions);
++#ifdef KERNEL
++  unsigned failure=0,progress=ziyi_g38_progress(&failure);
++  zgh_word(b," P ");zgh_uint(b,progress);zgh_word(b," E ");zgh_uint(b,failure>>16);
++  zgh_char(b,'/');zgh_uint(b,failure&65535u);
++#endif
++ }
 + zgh_word(c,"BOOT STAGE ");if(valid)zgh_uint(c,(uint32_t)(s->boot_failure>>32));else zgh_char(c,'?');
 + zgh_word(c," ERR ");if(valid)zgh_uint(c,(uint32_t)s->boot_failure);else zgh_char(c,'?');
 + zgh_word(c," PUB ");if(valid)zgh_uint(c,(uint32_t)(s->publication_failure>>32));else zgh_char(c,'?');
@@ -7324,7 +7336,7 @@
 +#endif
 --- /dev/null
 +++ b/iokit/Kernel/ZiyiRuntimeService.cpp
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,255 @@
 +/* SPDX-License-Identifier: GPL-2.0-only
 + * Source-defined discovery ancestry for the real Ziyi NativeAdreno ABI.
 + * No Apple private vtable/class size declaration is imported or guessed.
@@ -7430,6 +7442,45 @@
 +  __atomic_load_n(&processPids[index],__ATOMIC_ACQUIRE)==ownerPid_;
 +}
 +
++
++/* G38: selector zero is the single framed v1 endpoint on this private client.
++ * Never reinterpret a direct method as another method. Payload sizes and
++ * object/fence ownership remain enforced by the shared runtime. */
++static unsigned g38Progress,g38FirstError;
++extern "C" unsigned ziyi_g38_progress(unsigned *failure){
++ *failure=__atomic_load_n(&g38FirstError,__ATOMIC_RELAXED);
++ return __atomic_load_n(&g38Progress,__ATOMIC_RELAXED);
++}
++static int g38Dispatch(unsigned client,uint32_t selector,const void *input,size_t bytes,void *output,size_t *outBytes){
++ if(!selector){
++  uint32_t header[2];
++  if(!input||bytes<sizeof(header)||bytes>sizeof(header)+sizeof(NativeAdrenoAbiSubmit))return kIOReturnBadArgument;
++  memcpy(header,input,sizeof(header));
++  if(header[0]!=0x4e544e4cu)return kIOReturnBadArgument;
++  if(header[1]==UINT32_MAX){
++   if(bytes!=sizeof(header)||*outBytes)return kIOReturnBadArgument;
++   if(!client)__atomic_fetch_or(&g38Progress,2u,__ATOMIC_RELAXED);
++   return kIOReturnSuccess;
++  }
++  selector=header[1];
++  if(!selector||selector>NativeAdrenoMethodGetDeviceInfo)return kIOReturnUnsupported;
++  bytes-=sizeof(header);input=bytes?static_cast<const uint8_t*>(input)+sizeof(header):nullptr;
++  if(bytes&&((uintptr_t)input&7u))return kIOReturnBadArgument;
++ }
++ int result=ziyi_gpu_runtime_method_for_client(client,selector,input,bytes,output,outBytes);
++ if(!client&&selector<=NativeAdrenoMethodGetDeviceInfo){
++  if(!result){
++   unsigned bit=selector==NativeAdrenoMethodQuery?4u:selector==NativeAdrenoMethodGetDeviceInfo?8u:
++    selector==NativeAdrenoMethodBoAlloc?16u:selector==NativeAdrenoMethodBoMap?32u:
++    selector==NativeAdrenoMethodSubmit?64u:selector==NativeAdrenoMethodWaitFence?128u:0u;
++   if(bit)__atomic_fetch_or(&g38Progress,bit,__ATOMIC_RELAXED);
++  }else if(selector!=NativeAdrenoMethodGetTimestamp&&selector!=NativeAdrenoMethodWaitFence){
++   unsigned expected=0;
++   __atomic_compare_exchange_n(&g38FirstError,&expected,(selector<<16)|((unsigned)result&65535u),false,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
++  }
++ }
++ return result;
++}
 +IOReturn AGXAccelerator::newUserClient(task_t task,void*securityID,UInt32 type,
 + OSDictionary*properties,IOUserClient**handler){
 + if(handler)*handler=nullptr;
@@ -7442,6 +7493,7 @@
 + if(!client->attach(this)){client->release();return kIOReturnNoResources;}
 + if(!client->start(this)){client->detach(this);client->release();return kIOReturnNotReady;}
 + client->setClient(static_cast<unsigned>(admittedProcess()),proc_selfpid());
++ if(admittedProcess()==0)__atomic_fetch_or(&g38Progress,1u,__ATOMIC_RELAXED);
 + *handler=client;return kIOReturnSuccess;
 +}
 +IOReturn AGXDeviceUserClient::clientClose(){
@@ -7470,7 +7522,7 @@
 + if(args->scalarInputCount||args->scalarOutputCount||args->structureInputDescriptor||args->structureOutputDescriptor||
 +    args->structureInputSize>262144||args->structureOutputSize>262144)return kIOReturnBadArgument;
 + size_t outputBytes=args->structureOutputSize;
-+ const int result=ziyi_gpu_runtime_method_for_client(clientIndex_,selector,args->structureInput,args->structureInputSize,args->structureOutput,&outputBytes);
++ const int result=g38Dispatch(clientIndex_,selector,args->structureInput,args->structureInputSize,args->structureOutput,&outputBytes);
 + args->structureOutputSize=static_cast<uint32_t>(outputBytes);
 + return static_cast<IOReturn>(result);
 +}
@@ -7942,7 +7994,7 @@
      fVsync->wakeAtTime(fVsyncNext);
  
  	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
-@@ -263,11 +276,43 @@
+@@ -263,11 +276,44 @@
    if(queued&&begin>=queued) {
     absolutetime_to_nanoseconds(begin-queued,&ns);
     if(ns>fb->fStatsQueueMax)fb->fStatsQueueMax=ns;
@@ -7979,6 +8031,7 @@
 +  }
 +  if(zgh_due(&fb->fHudPaintClock,hud_ns,500000000ULL)) {
 +   struct gpd_status snapshot;ziyi_gpu_diag_snapshot(&snapshot);
++   absolutetime_to_nanoseconds(mach_absolute_time(),&hud_ns);
 +   zgh_paint((volatile uint32_t *)fb->fPixels,(size_t)fb->fHeight*fb->fRowBytes,
 +    fb->fWidth,fb->fHeight,fb->fRowBytes,fb->fLogStripPixels,&snapshot,hud_ns);
 +  }

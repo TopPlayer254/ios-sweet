@@ -309,6 +309,7 @@ AppleCLCD::vsyncFired(OSObject *owner,IOTimerEventSource *sender)
   }
   if(zgh_due(&fb->fHudPaintClock,hud_ns,500000000ULL)) {
    struct gpd_status snapshot;ziyi_gpu_diag_snapshot(&snapshot);
+   absolutetime_to_nanoseconds(mach_absolute_time(),&hud_ns);
    zgh_paint((volatile uint32_t *)fb->fPixels,(size_t)fb->fHeight*fb->fRowBytes,
     fb->fWidth,fb->fHeight,fb->fRowBytes,fb->fLogStripPixels,&snapshot,hud_ns);
   }

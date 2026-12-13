@@ -218,7 +218,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
-      "sha256": "dfd961808ae2682552c1080b02478de7e5991d116c933964b87b90ce2e5c245d"
+      "sha256": "7c64c20ba661851f7ad65b0ea5d50de6b432cf9fb3967823faf78e710819cab6"
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -270,17 +270,17 @@
     },
     {
       "path": "iokit/Kernel/ZiyiGPUHud.h",
-      "sha256": "05434bc9b243baf4926c85bed8c2bc8def31a2f039538a97358de71ab398f464"
+      "sha256": "320ad5bd75247a25b51c8085384f1f531f4b269ebf579003623c11449fa846d1"
     },
     {
       "path": "iokit/Kernel/arm/SweetFramebuffer.cpp",
-      "sha256": "ed4bd96f83850b3841746240f0d3216de4f5764843a1824f0a5a91048bbe4fe5"
+      "sha256": "3e44dbba0718f4d3faa403ccf5de1b5c81dce096a97f45a31d114780e052debd"
     },
     {
       "path": "pexpert/arm/pe_serial.c",
       "sha256": "4d90d6b1cdc4d6e803559cbdb6bf08c2af68c2fca357ecd5fe1a328338a1fb47"
     }
   ],
-  "derivedFromPinsSHA256": "83185304712936d1458601c5e05be68a6ede322912a095da0e6f7f461262b13f",
-  "derivation": "Only ZiyiRuntimeService.cpp hash changes for const-safe OSData copy; 67 paths and other66 hashes unchanged"
+  "derivedFromPinsSHA256": "2f36fd828d9449fdecaca44b14e5a279186198579176dea407042544eae30806",
+  "derivation": "G38 fixed v1 message dispatch, compositor counters, HUD sampling order"
 }

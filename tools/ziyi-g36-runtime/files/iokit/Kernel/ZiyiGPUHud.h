@@ -5,6 +5,9 @@
 #ifndef ZIYI_GPU_HUD_H
 #define ZIYI_GPU_HUD_H
 #include "GPUStatus.h"
+#ifdef KERNEL
+extern "C" unsigned ziyi_g38_progress(unsigned *);
+#endif
 #define ZGH_WIDTH 1080u
 #define ZGH_HEIGHT 2400u
 #define ZGH_STRIDE 4320u
@@ -52,6 +55,15 @@ static inline void zgh_lines(const struct gpd_status *s,uint64_t now,struct zgh_
  case ZGH_IDLE:zgh_word(b,"READY IDLE");break;case ZGH_INIT:zgh_word(b,"INIT");break;
  case ZGH_FAIL:zgh_word(b,"FAIL");break;case ZGH_STALE:zgh_word(b,"STATUS STALE");break;
  default:zgh_word(b,"STATUS UNKNOWN");break;}
+ if(valid){
+  zgh_word(b," S ");zgh_uint(b,(uint32_t)s->ui_submits);
+  zgh_word(b," F ");zgh_uint(b,(uint32_t)s->ui_completions);
+#ifdef KERNEL
+  unsigned failure=0,progress=ziyi_g38_progress(&failure);
+  zgh_word(b," P ");zgh_uint(b,progress);zgh_word(b," E ");zgh_uint(b,failure>>16);
+  zgh_char(b,'/');zgh_uint(b,failure&65535u);
+#endif
+ }
  zgh_word(c,"BOOT STAGE ");if(valid)zgh_uint(c,(uint32_t)(s->boot_failure>>32));else zgh_char(c,'?');
  zgh_word(c," ERR ");if(valid)zgh_uint(c,(uint32_t)s->boot_failure);else zgh_char(c,'?');
  zgh_word(c," PUB ");if(valid)zgh_uint(c,(uint32_t)(s->publication_failure>>32));else zgh_char(c,'?');

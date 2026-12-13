@@ -103,6 +103,45 @@ bool AGXDeviceUserClient::admitted() const{
   __atomic_load_n(&processPids[index],__ATOMIC_ACQUIRE)==ownerPid_;
 }
 
+
+/* G38: selector zero is the single framed v1 endpoint on this private client.
+ * Never reinterpret a direct method as another method. Payload sizes and
+ * object/fence ownership remain enforced by the shared runtime. */
+static unsigned g38Progress,g38FirstError;
+extern "C" unsigned ziyi_g38_progress(unsigned *failure){
+ *failure=__atomic_load_n(&g38FirstError,__ATOMIC_RELAXED);
+ return __atomic_load_n(&g38Progress,__ATOMIC_RELAXED);
+}
+static int g38Dispatch(unsigned client,uint32_t selector,const void *input,size_t bytes,void *output,size_t *outBytes){
+ if(!selector){
+  uint32_t header[2];
+  if(!input||bytes<sizeof(header)||bytes>sizeof(header)+sizeof(NativeAdrenoAbiSubmit))return kIOReturnBadArgument;
+  memcpy(header,input,sizeof(header));
+  if(header[0]!=0x4e544e4cu)return kIOReturnBadArgument;
+  if(header[1]==UINT32_MAX){
+   if(bytes!=sizeof(header)||*outBytes)return kIOReturnBadArgument;
+   if(!client)__atomic_fetch_or(&g38Progress,2u,__ATOMIC_RELAXED);
+   return kIOReturnSuccess;
+  }
+  selector=header[1];
+  if(!selector||selector>NativeAdrenoMethodGetDeviceInfo)return kIOReturnUnsupported;
+  bytes-=sizeof(header);input=bytes?static_cast<const uint8_t*>(input)+sizeof(header):nullptr;
+  if(bytes&&((uintptr_t)input&7u))return kIOReturnBadArgument;
+ }
+ int result=ziyi_gpu_runtime_method_for_client(client,selector,input,bytes,output,outBytes);
+ if(!client&&selector<=NativeAdrenoMethodGetDeviceInfo){
+  if(!result){
+   unsigned bit=selector==NativeAdrenoMethodQuery?4u:selector==NativeAdrenoMethodGetDeviceInfo?8u:
+    selector==NativeAdrenoMethodBoAlloc?16u:selector==NativeAdrenoMethodBoMap?32u:
+    selector==NativeAdrenoMethodSubmit?64u:selector==NativeAdrenoMethodWaitFence?128u:0u;
+   if(bit)__atomic_fetch_or(&g38Progress,bit,__ATOMIC_RELAXED);
+  }else if(selector!=NativeAdrenoMethodGetTimestamp&&selector!=NativeAdrenoMethodWaitFence){
+   unsigned expected=0;
+   __atomic_compare_exchange_n(&g38FirstError,&expected,(selector<<16)|((unsigned)result&65535u),false,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
+  }
+ }
+ return result;
+}
 IOReturn AGXAccelerator::newUserClient(task_t task,void*securityID,UInt32 type,
  OSDictionary*properties,IOUserClient**handler){
  if(handler)*handler=nullptr;
@@ -115,6 +154,7 @@ IOReturn AGXAccelerator::newUserClient(task_t task,void*securityID,UInt32 type,
  if(!client->attach(this)){client->release();return kIOReturnNoResources;}
  if(!client->start(this)){client->detach(this);client->release();return kIOReturnNotReady;}
  client->setClient(static_cast<unsigned>(admittedProcess()),proc_selfpid());
+ if(admittedProcess()==0)__atomic_fetch_or(&g38Progress,1u,__ATOMIC_RELAXED);
  *handler=client;return kIOReturnSuccess;
 }
 IOReturn AGXDeviceUserClient::clientClose(){
@@ -143,7 +183,7 @@ IOReturn AGXDeviceUserClient::externalMethod(uint32_t selector,IOExternalMethodA
  if(args->scalarInputCount||args->scalarOutputCount||args->structureInputDescriptor||args->structureOutputDescriptor||
     args->structureInputSize>262144||args->structureOutputSize>262144)return kIOReturnBadArgument;
  size_t outputBytes=args->structureOutputSize;
- const int result=ziyi_gpu_runtime_method_for_client(clientIndex_,selector,args->structureInput,args->structureInputSize,args->structureOutput,&outputBytes);
+ const int result=g38Dispatch(clientIndex_,selector,args->structureInput,args->structureInputSize,args->structureOutput,&outputBytes);
  args->structureOutputSize=static_cast<uint32_t>(outputBytes);
  return static_cast<IOReturn>(result);
 }
