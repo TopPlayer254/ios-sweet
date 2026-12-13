@@ -218,7 +218,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
-      "sha256": "7c64c20ba661851f7ad65b0ea5d50de6b432cf9fb3967823faf78e710819cab6"
+      "sha256": "adc694f514b2af704419d9261a31fd6a76ebf824e47a9b627b937cfee1c0036a"
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -282,5 +282,5 @@
     }
   ],
   "derivedFromPinsSHA256": "2f36fd828d9449fdecaca44b14e5a279186198579176dea407042544eae30806",
-  "derivation": "G38 fixed v1 message dispatch, compositor counters, HUD sampling order"
+  "derivation": "G39 aligned copy of bounded v1 request and reply, allocation entry and source alignment bits"
 }

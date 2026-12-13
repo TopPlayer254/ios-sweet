@@ -126,9 +126,26 @@ static int g38Dispatch(unsigned client,uint32_t selector,const void *input,size_
   selector=header[1];
   if(!selector||selector>NativeAdrenoMethodGetDeviceInfo)return kIOReturnUnsupported;
   bytes-=sizeof(header);input=bytes?static_cast<const uint8_t*>(input)+sizeof(header):nullptr;
-  if(bytes&&((uintptr_t)input&7u))return kIOReturnBadArgument;
+  if(!client&&selector==NativeAdrenoMethodBoAlloc){
+   unsigned bits=256u|(((uintptr_t)input&7u)?512u:0u);
+   __atomic_fetch_or(&g38Progress,bits,__ATOMIC_RELAXED);
+  }
  }
- int result=ziyi_gpu_runtime_method_for_client(client,selector,input,bytes,output,outBytes);
+ /* MIG in-band buffers are byte streams. The ABI structs below need 8-byte alignment.
+  * Bound stack use to one v1 request and the largest supported v1 reply. */
+ alignas(8) uint8_t request[sizeof(NativeAdrenoAbiSubmit)];
+ alignas(8) uint8_t reply[sizeof(NativeAdrenoAbiMetadata)]={};
+ if(bytes>sizeof(request)||(bytes&&!input)||(*outBytes&&!output))return kIOReturnBadArgument;
+ if(bytes)memcpy(request,input,bytes);
+ size_t cap=*outBytes<sizeof(reply)?*outBytes:sizeof(reply);
+ size_t used=cap;
+ int result=ziyi_gpu_runtime_method_for_client(client,selector,bytes?request:nullptr,bytes,cap?reply:nullptr,&used);
+ *outBytes=0;
+ if(!result){
+  if(used>cap)return kIOReturnBadArgument;
+  if(used)memcpy(output,reply,used);
+  *outBytes=used;
+ }
  if(!client&&selector<=NativeAdrenoMethodGetDeviceInfo){
   if(!result){
    unsigned bit=selector==NativeAdrenoMethodQuery?4u:selector==NativeAdrenoMethodGetDeviceInfo?8u:
