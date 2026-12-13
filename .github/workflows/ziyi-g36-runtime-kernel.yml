@@ -383,7 +383,14 @@ jobs:
           MAKEFLAGS: ${{ inputs.keep_going == 'false' && '' || '-k' }}
         run: |
           set -o pipefail
-          bash build.sh 2>&1 | tee ../u1-evidence/g36-full-build.log
+          # Keep compiler diagnostics out of command lines parsed by the object auditor.
+          # Dedicated regular files avoid tee pipe interleaving under parallel make.
+          if ! bash build.sh >> ../u1-evidence/g36-full-build.log 2>> ../u1-evidence/g39-stderr.log; then
+            tail -n 80 ../u1-evidence/g39-stderr.log
+            tail -n 20 ../u1-evidence/g36-full-build.log
+            exit 1
+          fi
+          tail -n 4 ../u1-evidence/g36-full-build.log
 
       - name: Audit every legacy IIG invocation
         run: |
