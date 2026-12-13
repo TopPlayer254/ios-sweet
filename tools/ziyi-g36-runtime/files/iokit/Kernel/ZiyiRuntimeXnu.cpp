@@ -72,7 +72,7 @@ int allocate(void*,uint64_t n,uint64_t budget,zrb_allocation*out){
  if(!out||n>SIZE_MAX||budget>SIZE_MAX)return 0;
  NativeAdrenoMemory*m=new NativeAdrenoMemory;
  if(!m)return 0;
- IOReturn q=m->allocate(static_cast<size_t>(n),36,false,static_cast<size_t>(budget),false,false,true);
+ IOReturn q=m->allocate(static_cast<size_t>(n),36,false,static_cast<size_t>(budget<ZRB_MAX_BO_BYTES?budget:ZRB_MAX_BO_BYTES),false,false,true);
  if(q!=kIOReturnSuccess){
   if(m->backed()||m->quarantined()){m->quarantine();*out={m,m->mapping(),m->bytes(),m->backingBytes()};return 0;}
   delete m;return 0;

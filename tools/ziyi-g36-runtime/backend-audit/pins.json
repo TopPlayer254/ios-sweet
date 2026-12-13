@@ -222,7 +222,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
-      "sha256": "6ef283ec9646bac4a5a333e66bc18d6fdf92de95903f8d0c497363a12b61cdb0"
+      "sha256": "79d59aea3048be05f4d131ff0177ba599a827e0f56b9cfde98944b182640ba10"
     },
     {
       "path": "iokit/Kernel/cpu_page_policy.c",
@@ -282,5 +282,5 @@
     }
   ],
   "derivedFromPinsSHA256": "2f36fd828d9449fdecaca44b14e5a279186198579176dea407042544eae30806",
-  "derivation": "G39 aligned copy of bounded v1 request and reply, allocation entry and source alignment bits"
+  "derivation": "G40 cap the remaining VM budget at the single BO maximum before calling NativeAdrenoMemory"
 }
