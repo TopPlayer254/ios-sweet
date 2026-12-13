@@ -6,6 +6,7 @@
 #define ZIYI_GPU_HUD_H
 #include "GPUStatus.h"
 #ifdef KERNEL
+extern "C" void ziyi_g42_read(unsigned,char *);
 extern "C" unsigned ziyi_g38_progress(unsigned *);
 #endif
 #define ZGH_WIDTH 1080u
@@ -51,7 +52,7 @@ static inline void zgh_lines(const struct gpd_status *s,uint64_t now,struct zgh_
  zgh_word(a," COPY MS AVG ");zgh_metric(a,valid?s->copy_us_avg:UINT32_MAX);
  zgh_word(a," MAX ");zgh_metric(a,valid?s->copy_us_max:UINT32_MAX);
  zgh_word(b,"GPU ");
- switch(state){case ZGH_ACTIVE:zgh_word(b,"UI ACTIVE - RECENT COMPOSITOR FENCE");break;
+ switch(state){case ZGH_ACTIVE:zgh_word(b,"RECENT FENCE");break;
  case ZGH_IDLE:zgh_word(b,"READY IDLE");break;case ZGH_INIT:zgh_word(b,"INIT");break;
  case ZGH_FAIL:zgh_word(b,"FAIL");break;case ZGH_STALE:zgh_word(b,"STATUS STALE");break;
  default:zgh_word(b,"STATUS UNKNOWN");break;}
@@ -70,6 +71,9 @@ static inline void zgh_lines(const struct gpd_status *s,uint64_t now,struct zgh_
  zgh_char(c,'/');if(valid)zgh_uint(c,(uint32_t)s->publication_failure);else zgh_char(c,'?');
  zgh_word(c,valid&&(s->flags&GPD_PUBLISHED)?" YES":" WAIT");
  zgh_word(c," FACT ERR ");if(valid)zgh_uint(c,s->facts_error);else zgh_char(c,'?');
+#ifdef KERNEL
+ if(valid && (state==ZGH_ACTIVE||state==ZGH_IDLE))ziyi_g42_read((unsigned)((now/2000000000ull)%5),c->s);
+#endif
 }
 /* Five columns, seven bits/column; unsupported characters use '?'. */
 static inline uint8_t zgh_glyph(char c,unsigned col){

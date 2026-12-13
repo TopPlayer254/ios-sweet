@@ -363,8 +363,8 @@
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "adc694f514b2af704419d9261a31fd6a76ebf824e47a9b627b937cfee1c0036a",
-      "bytes": 14499
+      "afterSHA256": "96d6ae37d44c2578bc9284f1ccc17dd0195fc6df341ef3c98244f999e25ec51a",
+      "bytes": 15940
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -538,8 +538,8 @@
       "path": "iokit/Kernel/ZiyiGPUHud.h",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "320ad5bd75247a25b51c8085384f1f531f4b269ebf579003623c11449fa846d1",
-      "bytes": 6116
+      "afterSHA256": "e98c5c3ac48a5520d545eaca93d1bba24e966424dcc2c864d96203b72b5296ff",
+      "bytes": 6267
     }
   ],
   "baselineSourcePins": {
@@ -660,7 +660,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "e5b7674a7f531c7c21bf5a5ecef86d7e90c7b659807a7a6f2715e71596f58b1f",
+  "patchSHA256": "ad0c57fb49efa46bacd8af1f0d66dee7ba1d0caee08a69ed0faae8cde9efd544",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -704,12 +704,12 @@
       "sha256": "7c53d2fe477b57295d838b6f5fc57ca004d75288b94caa9643288a3d95036d80"
     }
   ],
-  "publicationParent": "6a63c5afe19f5d7359938c92d0633b98ce42fed8",
+  "publicationParent": "9b4f637f44b728204f51b9966c0bfe9cb7452748",
   "diagnosticsScope": "G37 independent GPU Buddy registration, strict device facts and bounded CPU kernel HUD; native pending",
   "runtimeCompatibilityFix": {
     "derivedFromManifestSHA256": "e4d402971dafa5dec1920daaa404ab990289e1ffe95ec7f42b07052a3a1433a2",
     "reason": "XNU8796 const-safe OSData hash copy/registry reference ownership; no qualifier weakened",
     "previousRun": 48986295221
   },
-  "g40ParentManifest": "e2712b49ea311ef622818c61ee1b75c7bc4ead412985992f8bfe3f39bc401765"
+  "g42ParentManifest": "d154f93311d8bc7aafd2b18ff639d123c302889d4d50cec1cdefdf27773f3d16"
 }

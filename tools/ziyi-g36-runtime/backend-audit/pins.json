@@ -218,7 +218,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
-      "sha256": "adc694f514b2af704419d9261a31fd6a76ebf824e47a9b627b937cfee1c0036a"
+      "sha256": "96d6ae37d44c2578bc9284f1ccc17dd0195fc6df341ef3c98244f999e25ec51a"
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -270,7 +270,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiGPUHud.h",
-      "sha256": "320ad5bd75247a25b51c8085384f1f531f4b269ebf579003623c11449fa846d1"
+      "sha256": "e98c5c3ac48a5520d545eaca93d1bba24e966424dcc2c864d96203b72b5296ff"
     },
     {
       "path": "iokit/Kernel/arm/SweetFramebuffer.cpp",
@@ -282,5 +282,5 @@
     }
   ],
   "derivedFromPinsSHA256": "2f36fd828d9449fdecaca44b14e5a279186198579176dea407042544eae30806",
-  "derivation": "G40 cap the remaining VM budget at the single BO maximum before calling NativeAdrenoMemory"
+  "derivation": "G42 observe backboardd Metal telemetry without opening marker clients"
 }

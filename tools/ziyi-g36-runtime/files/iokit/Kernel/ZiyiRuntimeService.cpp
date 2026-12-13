@@ -159,9 +159,48 @@ static int g38Dispatch(unsigned client,uint32_t selector,const void *input,size_
  }
  return result;
 }
+// G42. Receive diagnostic rows only. Never grant a connection for markers.
+static unsigned g42Busy, g42Len;
+static bool g42Receiving;
+static char g42Row[91], g42Rows[5][91];
+static void g42Receive(unsigned word) {
+ if (__atomic_exchange_n(&g42Busy,1u,__ATOMIC_ACQUIRE)) return;
+ if (word>=0xc000u && word<0xc030u) {
+  unsigned slot=5;
+  if(g42Receiving && g42Len>=3){
+   char a=g42Row[0], b=g42Row[1];
+   if(a=='S' && b==' ')slot=0;
+   if(a=='S' && b=='R')slot=1;
+   if(a=='F' && b==' ')slot=2;
+   if(a=='P' && (b=='0'||b=='1') && g42Row[2]==' ')slot=3+(b-'0');
+   if(slot<5){g42Row[g42Len]=0;memcpy(g42Rows[slot],g42Row,g42Len+1);}
+  }
+  g42Len=0;g42Receiving=true;
+ }else if(g42Receiving && word>=0x8000u && word<0xc000u){
+  for(unsigned i=0;i<2;i++){
+   unsigned ch=(word>>(i?0:7))&127;
+   if(i && !ch)break;
+   if(ch<32 || ch>126 || g42Len>=90){g42Receiving=false;break;}
+   g42Row[g42Len++]=(char)(ch>='a'&&ch<='z'?ch-32:ch);
+  }
+ }
+ __atomic_store_n(&g42Busy,0u,__ATOMIC_RELEASE);
+}
+extern "C" void ziyi_g42_read(unsigned phase,char *out){
+ if(__atomic_exchange_n(&g42Busy,1u,__ATOMIC_ACQUIRE))return;
+ for(unsigned i=0;i<5;i++){
+  const char *p=g42Rows[(phase+i)%5];
+  if(!p[0])continue;
+  unsigned j=0;
+  for(;j<89 && p[j];j++)out[j]=p[j];
+  out[j]=0;break;
+ }
+ __atomic_store_n(&g42Busy,0u,__ATOMIC_RELEASE);
+}
 IOReturn AGXAccelerator::newUserClient(task_t task,void*securityID,UInt32 type,
  OSDictionary*properties,IOUserClient**handler){
  if(handler)*handler=nullptr;
+ if(handler && task && (type>>16)==0x4147u && admittedProcess()==0 && ziyi_gpu_runtime_ready())g42Receive(type&65535u);
  if(!handler||!task||type!=0x4147)return kIOReturnUnsupported;
  if(!ziyi_gpu_runtime_ready()||!admitCurrentProcess())return kIOReturnNotPrivileged;
  AGXDeviceUserClient*client=new AGXDeviceUserClient;if(!client)return kIOReturnNoMemory;
