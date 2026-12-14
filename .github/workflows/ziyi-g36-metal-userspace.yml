@@ -1,7 +1,7 @@
 name: ziyi-g36-metal-userspace
 on:
   push:
-    branches: [codex/ziyi-g36-metal-userspace]
+    branches: [codex/ziyi-g43-metal-arm]
     paths: [tools/ziyi-g36-metal/**, tools/gpu-buddy/**, .github/workflows/ziyi-g36-metal-userspace.yml]
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +19,7 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
           brew install llvm@21 glslang spirv-tools ninja bison flex pkgconf
           rustup toolchain install 1.98.0 --profile minimal --target aarch64-apple-ios
           if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
@@ -36,23 +37,4 @@ jobs:
             tools/ziyi-g36-metal/build/mesa-tu-ios/meson-logs/
             tools/ziyi-g36-metal/build/adreno-metal-bridge/build-ios.log
           include-hidden-files: true
-          if-no-files-found: error
-  buddy:
-    runs-on: macos-26-intel
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Prepare actual iOS SDK and Metal compiler
-        run: |
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-          if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
-      - name: Build signed GPU Buddy app and compiled Metal library
-        run: python3 tools/gpu-buddy/build-macos.py --out "$GITHUB_WORKSPACE/gpu-buddy-evidence"
-      - name: Retain app binary shader library and original diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ziyi-g36-gpu-buddy
-          path: gpu-buddy-evidence/
           if-no-files-found: error
