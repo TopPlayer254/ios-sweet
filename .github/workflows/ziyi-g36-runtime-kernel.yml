@@ -21,7 +21,7 @@ on:
         default: "true"
   push:
     branches: [codex/ziyi-gpu-runtime-g36]
-    paths: [tools/ziyi-g36-runtime/**, .github/workflows/ziyi-g36-runtime-kernel.yml]
+    paths: [xnu/patches/0100-ziyi-ui-full-frame-aks-poll.patch, tools/ziyi-g36-runtime/**, .github/workflows/ziyi-g36-runtime-kernel.yml]
 
 permissions:
   contents: read
