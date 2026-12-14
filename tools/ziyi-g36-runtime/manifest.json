@@ -560,7 +560,7 @@
     "pexpert/pexpert/arm64/ziyi_log_strip.h": "3c01d4f58d3fea57028c227f8f38d53281df5b3717596ac7e8dbed4c2a05a900",
     "pexpert/pexpert/arm64/Makefile": "b51604f32447cd0110467e052fd0bfb9ff18022fb379f023ccd363378d705b02",
     "pexpert/pexpert/arm64/ziyi_u12_ui.h": "6c09e2a7591b9e779bc0098718f4bcbb30399fa223312f286cdf36fbaf443e2b",
-    "iokit/Kernel/arm/hid/SweetHID.cpp": "aea7839978f70c90c556dd76396ab40cb38df4d60416ea7f5e18c98603f29a5d",
+    "iokit/Kernel/arm/hid/SweetHID.cpp": "30b1e965a895fad6452f1663a39d52bcdff2894430187690734128ec745bc511",
     "bsd/dev/sweet_keys.c": "da53f66759cfb4339561a2d2c1f382a705081c40305a492c64f91c2c2cf5e9a7",
     "bsd/dev/sweet_touch.c": "f54f3630b6788f169e1832105ecc2ecc9ad971412653716510011e55e4e6e8aa",
     "bsd/dev/ziyi_u12_input.h": "e4385efcf3334e5c58d6574094a4d8ad9abe1f5701ff958919646b1dc8bc49a0",

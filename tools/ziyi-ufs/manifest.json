@@ -69,7 +69,7 @@
   },
   "iokit/Kernel/arm/hid/SweetHID.cpp": {
     "before": "cb8afe01c324d084d95e46bfe42575a2e1200f07155326bdd1448ee4c71ccb8a",
-    "after": "aea7839978f70c90c556dd76396ab40cb38df4d60416ea7f5e18c98603f29a5d"
+    "after": "30b1e965a895fad6452f1663a39d52bcdff2894430187690734128ec745bc511"
   },
   "bsd/dev/sweet_keys.c": {
     "before": "1487015c4c87fdbf3fb6b1f6abaa17ae1200b8e22eeaea1b63ab705fb1c2352e",

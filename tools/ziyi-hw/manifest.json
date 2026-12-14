@@ -647,8 +647,8 @@
     },
     {
       "path": "tools/ziyi-ui/files/iokit/Kernel/arm/hid/SweetHID.cpp",
-      "sha256": "aea7839978f70c90c556dd76396ab40cb38df4d60416ea7f5e18c98603f29a5d",
-      "bytes": 19983
+      "sha256": "30b1e965a895fad6452f1663a39d52bcdff2894430187690734128ec745bc511",
+      "bytes": 20060
     },
     {
       "path": "tools/ziyi-ui/files/iokit/Kernel/arm/SweetKeyStore.cpp",

@@ -10,7 +10,7 @@
       "target": "iokit/Kernel/arm/hid/SweetHID.cpp",
       "repository": "tools/ziyi-ui/files/iokit/Kernel/arm/hid/SweetHID.cpp",
       "beforeSHA256": "330eacf65469f17d73eac782a2b936c36ba6a4766035a08fb4a292551acefd3e",
-      "afterSHA256": "aea7839978f70c90c556dd76396ab40cb38df4d60416ea7f5e18c98603f29a5d"
+      "afterSHA256": "30b1e965a895fad6452f1663a39d52bcdff2894430187690734128ec745bc511"
     },
     {
       "target": "bsd/dev/sweet_touch.c",

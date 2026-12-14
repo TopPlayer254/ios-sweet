@@ -561,7 +561,7 @@ SweetHIDTouch::touchFrame(const UInt32 *xs, const UInt32 *ys, UInt32 downMask)
   nx[i]=d?(IOFixed)(((int64_t)(fFitCanvas?xs[i]:xs[i]+fOffX)<<16)/(fFitCanvas?1080:fLogicalW)):fX[i];
   ny[i]=d?(IOFixed)(((int64_t)(fFitCanvas?ys[i]:ys[i]+fOffY)<<16)/(fFitCanvas?2400:fLogicalH)):fY[i];
   bool moved=d&&(nx[i]!=fX[i]||ny[i]!=fY[i]);
-  edge[i]=!was&&d?(xs[i]<SWEET_TOUCH_EDGE_PX||xs[i]>1079-SWEET_TOUCH_EDGE_PX||ys[i]<SWEET_TOUCH_EDGE_PX||ys[i]>2399-SWEET_TOUCH_EDGE_PX):fEdge[i];
+  edge[i]=!was&&d?(xs[i]<SWEET_TOUCH_EDGE_PX||xs[i]>1079-SWEET_TOUCH_EDGE_PX||ys[i]<SWEET_TOUCH_EDGE_PX||ys[i]>2399-SWEET_TOUCH_EDGE_PX||(fFitCanvas && xs[i]>=270 && xs[i]<810 && ys[i]>=2292 && downMask==(1U<<i))):fEdge[i];
   masks[i]=edge[i]?kIOHIDDigitizerEventFromEdgeTip:0;
   if(was!=d)masks[i]|=kIOHIDDigitizerEventTouch|kIOHIDDigitizerEventRange;
   if(moved)masks[i]|=kIOHIDDigitizerEventPosition;
