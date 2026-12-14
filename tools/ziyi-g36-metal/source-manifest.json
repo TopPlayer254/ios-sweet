@@ -251,8 +251,8 @@
     },
     {
       "path": "drivers/AdrenoMetal/NativeBridgeMetalFrontend.mm",
-      "bytes": 126293,
-      "sha256": "7af40f3bc27ee91adff18cb166cf992f5c5aee32b7825510c4a4aafc7e0a27ae"
+      "bytes": 126623,
+      "sha256": "7bcad8649b0dd3cdd857a893f2eea2925a24b299ba8f6d2bc8ef66aa85914a6b"
     },
     {
       "path": "drivers/AdrenoMetal/NativeMetalBridgePhase.h",
