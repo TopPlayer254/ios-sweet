@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
-          brew install llvm@21 glslang spirv-tools ninja bison flex pkgconf
+          brew install --force-bottle llvm@21 glslang spirv-tools ninja bison flex pkgconf
           rustup toolchain install 1.98.0 --profile minimal --target aarch64-apple-ios
           if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
       - name: Build real Turnip translator bridge and iOS16 Metal plugin
