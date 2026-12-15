@@ -2,11 +2,6 @@
   "schema": "GPD_APP_SOURCE_2",
   "files": [
     {
-      "path": "main.m",
-      "bytes": 15471,
-      "sha256": "df212fb0676a96650ee9b4df990deba12d56c96997db2b3d80c9807a3e473b8b"
-    },
-    {
       "path": "Registry.h",
       "bytes": 303,
       "sha256": "50ff0bbaf548c1a6da6984cb016b81add277b0f52e8939255431856e46cabaf5"
@@ -40,11 +35,6 @@
       "path": "BuddyShaders.metal",
       "bytes": 344,
       "sha256": "b7b5cb23330f10b3ad20e7323a55d2f5727a1b38623ddb79f68897743fcc4d56"
-    },
-    {
-      "path": "build-macos.py",
-      "bytes": 4843,
-      "sha256": "9257060af00dbf7eb673194660971d3977b19797894db81656bb918ff8caccd7"
     },
     {
       "path": "launchd.plist",
@@ -150,6 +140,51 @@
       "path": "Assets.xcassets/Contents.json",
       "bytes": 40,
       "sha256": "024743a8a079a91e13f392b07559d0405d348a394d16e7976289123294eba1a2"
+    },
+    {
+      "path": "main.m",
+      "bytes": 5941,
+      "sha256": "88b237536ff16f1b19d646b1ae96ad9f5a454c1da6290abc3b2bcfd605cc9db1"
+    },
+    {
+      "path": "build-macos.py",
+      "bytes": 4631,
+      "sha256": "703ed63bef08920f6e4d733e9db37aa98ec305644bf3c3f40ad7ae35f3f47d23"
+    },
+    {
+      "path": "display.h",
+      "bytes": 9009,
+      "sha256": "93ed91f79346fbd3efb3eb1278a46c007c34a8d4bd4b8616e5f83983c3af6d43"
+    },
+    {
+      "path": "include/vk_video/vulkan_video_codec_h264std.h",
+      "bytes": 13700,
+      "sha256": "5725db044ee674d308e2647cb6d56f21564d53a58411ecc61e3492729fa734fd"
+    },
+    {
+      "path": "include/vk_video/vulkan_video_codec_h264std_decode.h",
+      "bytes": 2591,
+      "sha256": "a3697b4e76eb974fcd441d68c1e7fc5dc2613bd7165e85a859744d3952f8344f"
+    },
+    {
+      "path": "include/vk_video/vulkan_video_codec_h265std.h",
+      "bytes": 23243,
+      "sha256": "95d87a19ff10f24fd2d040b4cd57b178c8f6eb92cae8fb8baa2a3db5205c76b5"
+    },
+    {
+      "path": "include/vk_video/vulkan_video_codec_h265std_decode.h",
+      "bytes": 2297,
+      "sha256": "66bdaae65aeb18af3451e8f3e0608dac57437285008c7e26d1e0ad519e774769"
+    },
+    {
+      "path": "include/vulkan/vk_platform.h",
+      "bytes": 2828,
+      "sha256": "c2aa81456e5d24f5931f9b2052aaeb85d1a6362abac9ee5fb2029a57579e03a7"
+    },
+    {
+      "path": "include/vulkan/vulkan_core.h",
+      "bytes": 865861,
+      "sha256": "ce0a0c0212956816bbad9cdc69ffde35ec348bd2bdf592c18e39050ec7f83944"
     }
   ],
   "originalBaseFiles": {

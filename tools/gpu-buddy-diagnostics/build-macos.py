@@ -1,8 +1,10 @@
 """Build/sign the actual iOS16 arm64 app and one-shot registrar; no installation."""
 from pathlib import Path
 import argparse,hashlib,json,platform,plistlib,subprocess,zipfile
-P=Path(__file__).resolve().parent
+V=Path(__file__).resolve().parent
+P=V
 ap=argparse.ArgumentParser()
+ap.add_argument('--headers',type=Path,default=P/'include')
 ap.add_argument('--out',type=Path,required=True)
 ap.add_argument('--sign',default='-',help='codesign identity; default ad-hoc, never an Apple identity claim')
 a=ap.parse_args()
@@ -21,15 +23,13 @@ manifest=json.loads((P/'source-manifest.json').read_text())
 assert manifest['schema']=='GPD_APP_SOURCE_2'
 for row in manifest['files']:
  f=P/row['path'];assert f.is_file() and f.stat().st_size==row['bytes'] and sha(f)==row['sha256'],row
-sdk=run('sdk',['xcrun','--sdk','iphoneos','--show-sdk-path']);assert Path(sdk).is_dir()
+sdk=run('sdk' ,['xcrun','--sdk','iphoneos','--show-sdk-path']);assert Path(sdk).is_dir()
 run('xcode-version',['xcodebuild','-version'])
 run('sdk-version',['xcrun','--sdk','iphoneos','--show-sdk-version'])
-run('metal',['xcrun','--sdk','iphoneos','metal','-target','air64-apple-ios16.0','-std=ios-metal2.3','-c',P/'BuddyShaders.metal','-o',O/'BuddyShaders.air'])
-run('metallib',['xcrun','--sdk','iphoneos','metallib',O/'BuddyShaders.air','-o',app/'default.metallib'])
 common=['xcrun','--sdk','iphoneos','clang','-target','arm64-apple-ios16.0','-isysroot',sdk,
  '-fobjc-arc','-fblocks','-O2','-Wall','-Wextra','-Werror','-Wno-deprecated-declarations','-I',P]
-run('compile-app',common+[P/'main.m',P/'Registry.m',P/'BuddyCheck.c','-framework','UIKit',
- '-framework','Foundation','-framework','Metal','-framework','QuartzCore','-framework','CoreGraphics','-o',app/'GPUBuddy'])
+run('compile-app',common+['-I',a.headers,V/'main.m','-framework','UIKit',
+ '-framework','Foundation','-framework','IOSurface','-framework','QuartzCore','-framework','CoreGraphics','-o',app/'GPUBuddy'])
 registrar=O/'GPUBuddyRegistrar'
 run('compile-registrar',common+[P/'Registrar.m',P/'Registry.m',P/'PathPolicy.c','-framework','Foundation','-o',registrar])
 info=dict(CFBundleIdentifier='org.ziyi.GPUBuddy',CFBundleExecutable='GPUBuddy',CFBundleName='GPU Buddy',
@@ -58,9 +58,9 @@ with zipfile.ZipFile(O/'GPUBuddy.ipa','w',zipfile.ZIP_DEFLATED)as z:
  for f in sorted(app.rglob('*')):
   if f.is_file():z.write(f,f.relative_to(O).as_posix())
 files={str(f.relative_to(O)):sha(f)for f in sorted(O.rglob('*'))if f.is_file()}
-(O/'build.json').write_text(json.dumps(dict(result='GPU_BUDDY_IOS16_APP_AND_REGISTRAR_BUILT',
+(O/'build.json').write_text(json.dumps(dict(result='VULKAN_DISPLAY_APP_AND_REGISTRAR_BUILT',
  commands=commands,files=files,sourceManifestSHA256=sha(P/'source-manifest.json'),
  executableSHA256=sha(app/'GPUBuddy'),infoSHA256=sha(app/'Info.plist'),registrarSHA256=sha(registrar),
  signingIdentity=a.sign,adHocSigning=a.sign=='-',appInstalled=False,registrationNativeProven=False,
  nativeMetalTestRun=False,hardwareBackendProven=False,SpringBoardAccelerationProven=False),indent=2)+'\n')
-print('GPU_BUDDY_IOS16_APP_AND_REGISTRAR_BUILT',flush=True)
+print('VULKAN_DISPLAY_APP_AND_REGISTRAR_BUILT',flush=True)

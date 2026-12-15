@@ -54,9 +54,10 @@ def source_checks(xnu, pin):
         require(token in native, 'Bounded observer join guard missing: '+token)
     require('if(mode==2)return ziyi_gpu_runtime_wait_for_boot();' in probe and
             'if(mode!=1)return 0;' in probe, 'Mode1/mode2 branches missing')
-    for token in ['object==published', 'client->getProvider()==published&&client->admitted()',
+    require('backboardd' not in service and 'MetalPlugin' not in service and 'if(strcmp(name,"GPUBuddy")==0)return 1;' in service,'Vulkan-only admission failed')
+    for token in ['object==published' , 'client->getProvider()==published&&client->admitted()',
                   'ownerPid_==proc_selfpid()', 'return expected==pid;',
-                  'strcmp(name,"backboardd")==0', 'strcmp(name,"GPUBuddy")==0',
+                  'setProperty("ZiyiVulkanOnly",true)', 'setProperty("NativeSandboxGrantProcess","GPUBuddy")', 'strcmp(name,"GPUBuddy")==0',
                   'extern "C" int ziyi_gpu_runtime_publish(void){return 0;}',
                   '__asm__("__GLOBAL__sub_I_ZiyiRuntimeService.cpp")']:
         require(token in service, 'Service admission/publication invariant missing: ' + token)

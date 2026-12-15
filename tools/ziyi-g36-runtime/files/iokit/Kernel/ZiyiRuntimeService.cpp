@@ -78,7 +78,7 @@ bool initializeClasses(){
 }
 int admittedProcess(){
  char name[32]={};proc_selfname(name,sizeof(name));
- if(strcmp(name,"backboardd")==0)return 0;
+ // No compositor admission during standalone Vulkan qualification.
  if(strcmp(name,"GPUBuddy")==0)return 1;
  return -1;
 }
@@ -269,9 +269,9 @@ extern "C" int ziyi_gpu_runtime_publish_with_bundle(const char*basename){
  if(!service)return publicationRefused(6,kIOReturnNoMemory);
  if(!service->init()){service->release();return publicationRefused(7,kIOReturnNoResources);}
  service->setName("AGXAccelerator");
- if(!service->setProperty("MetalPluginName",basename)||
-    !service->setProperty("MetalPluginClassName","NativeAdrenoMetalDevice")||
-    !service->setProperty("NativeSandboxGrantProcess","backboardd,GPUBuddy")||
+ // Vulkan-only image. Keep the versioned capsule and ABI checks above.
+ if(!service->setProperty("ZiyiVulkanOnly",true)||
+    !service->setProperty("NativeSandboxGrantProcess","GPUBuddy")||
     !service->setProperty("NativeSandboxGrantConnectType",0x4147,32)||
     !service->setProperty("ChipId",facts.chip_id,32)||
     !service->setProperty("ZiyiCPUPageBytes",16384,32)||
@@ -282,7 +282,7 @@ extern "C" int ziyi_gpu_runtime_publish_with_bundle(const char*basename){
  if(!service->attach(provider)){service->release();return publicationRefused(9,kIOReturnNoResources);}
  if(!service->start(provider)){service->detach(provider);service->release();return publicationRefused(10,kIOReturnNotReady);}
  published=service;service->registerService();publicationStage=11;publicationCode=0;ziyi_gpu_diag_published();
- IOLog("ZIYI G36 real NativeAdreno runtime service published; Metal proof pending GPUBuddy\n");
+ IOLog("ZIYI G36 real NativeAdreno runtime service published; Vulkan probe only\n");
  return 1;
 }
 

@@ -218,7 +218,7 @@
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeService.cpp",
-      "sha256": "96d6ae37d44c2578bc9284f1ccc17dd0195fc6df341ef3c98244f999e25ec51a"
+      "sha256": "cd0b0ebc717f5de72e23456104e4c15b37da11b94f6b9fcfc3e68842ae92e8a6"
     },
     {
       "path": "iokit/Kernel/ZiyiRuntimeXnu.cpp",
@@ -281,6 +281,6 @@
       "sha256": "4d90d6b1cdc4d6e803559cbdb6bf08c2af68c2fca357ecd5fe1a328338a1fb47"
     }
   ],
-  "derivedFromPinsSHA256": "9201a8c5ffead3d4253d347b22f2bea7d08e3a1dc805cda58fe7d5157a654ff7",
-  "derivation": "G44 verify shared registrar and job twice, exclusive install for versioned files"
+  "derivedFromPinsSHA256": "de1560e84559416cb6943e3ac2a200856f287f12f7c43033997363ca307b6354",
+  "derivation": "Vulkan only, GPUBuddy slot 1, no Metal plugin properties"
 }
