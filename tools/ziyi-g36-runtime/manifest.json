@@ -433,8 +433,8 @@
       "path": "bsd/dev/ziyi_g36_assets/assets_vfs.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "63dbbf5ca06711b601e34a073f2c27702c309d56315fdb148f5a54b30576b024",
-      "bytes": 15773
+      "afterSHA256": "362b689299030f153dd03618f5381b33b84930e44b3b42a3a75cc683988251ac",
+      "bytes": 18762
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_vfs.h",
@@ -447,8 +447,8 @@
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.c",
       "new": true,
       "beforeSHA256": null,
-      "afterSHA256": "8d53f7e1b82c75e5352a7aac73c03bd9c1275eaa6fe1ba896c8faff5ed4dc1b4",
-      "bytes": 10906
+      "afterSHA256": "105fab2fcea74560815d411f7a721554ee26b9604dadfceeef3ac9e7d64aca65",
+      "bytes": 11355
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.h",
@@ -660,7 +660,7 @@
     "bsd/dev/ziyi_g24_record.h": "7dc022da2aabc8bb763303b3b875dccfa9a07f60a285f50f598973526c06b966"
   },
   "patch": "0118-ziyi-g36-retained-runtime-and-metal-assets.patch",
-  "patchSHA256": "ad0c57fb49efa46bacd8af1f0d66dee7ba1d0caee08a69ed0faae8cde9efd544",
+  "patchSHA256": "a7be78b1fc1c8ad99e502c0613cd4b21749fc8ae0f1ce4e307e1e7fdbcfa71b5",
   "graphManifestSHA256": "af448498d99ef8b78f4e1b67df3839d7561a82e3144a308fad5ffb892dd34c96",
   "deliveryManifestSHA256": "6f9d824bae33df905536099c36f51d5b37a00e85cc23d606df12c1cc9289ac23",
   "cTranslationUnits": [
@@ -704,12 +704,13 @@
       "sha256": "7c53d2fe477b57295d838b6f5fc57ca004d75288b94caa9643288a3d95036d80"
     }
   ],
-  "publicationParent": "9b4f637f44b728204f51b9966c0bfe9cb7452748",
+  "publicationParent": "0344e397008d38d249d4b9c88c7a431632b531d7",
   "diagnosticsScope": "G37 independent GPU Buddy registration, strict device facts and bounded CPU kernel HUD; native pending",
   "runtimeCompatibilityFix": {
     "derivedFromManifestSHA256": "e4d402971dafa5dec1920daaa404ab990289e1ffe95ec7f42b07052a3a1433a2",
     "reason": "XNU8796 const-safe OSData hash copy/registry reference ownership; no qualifier weakened",
     "previousRun": 48986295221
   },
-  "g42ParentManifest": "d154f93311d8bc7aafd2b18ff639d123c302889d4d50cec1cdefdf27773f3d16"
+  "g42ParentManifest": "d154f93311d8bc7aafd2b18ff639d123c302889d4d50cec1cdefdf27773f3d16",
+  "g44ParentManifest": "1657bb72eb44525abea49f74ad2dcca533195f5b768ee19160508f927ce382d0"
 }

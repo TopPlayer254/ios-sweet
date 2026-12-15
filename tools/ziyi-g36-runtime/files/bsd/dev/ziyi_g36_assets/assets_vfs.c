@@ -203,6 +203,70 @@ static int av_verify_existing(struct av_context*c){
  memcpy(r->plugin_name,v.plugin_name,sizeof(v.plugin_name));memcpy(r->bundle_basename,v.bundle_basename,sizeof(v.bundle_basename));memcpy(r->app_basename,v.app_basename,sizeof(v.app_basename));
  r->state=G36_ASSET_REUSED;return 0;
 }
+/* G44: update an installed diagnostic set. Only the two fixed registrar
+ * files can be shared. Neither is ever marked created in this boot. */
+static unsigned av_shared(const struct g36_asset_entry *e){
+ if(e->kind!=G36_ASSET_FILE)return 0;
+ if(!strcmp(e->path,G36_REGISTRAR_PATH))return 1;
+ if(!strcmp(e->path,G36_REGISTRATION_JOB_PATH))return 2;
+ return 0;
+}
+static int av_shared_read(struct av_context*c,const struct g36_asset_entry*e,struct g36_asset_ledger*j){
+ vnode_t vp=NULLVP;
+ int err=vnode_open(e->path,FREAD|O_NOFOLLOW_ANY,0,0,&vp,c->context);
+ if(err)return err;
+ err=av_snapshot(c,vp,e,j);
+ int closed=vnode_close(vp,FREAD,c->context);
+ if(err||closed)return err?err:closed;
+ if(!j->snapshot_valid||!j->fileid||j->created||j->removed||j->mode!=e->mode||
+    j->observed_bytes!=e->bytes||memcmp(j->observed_sha,e->sha,32))return EINVAL;
+ return 0;
+}
+static int av_update(struct av_context*c){
+ struct g36_asset_receipt*r=&av_receipt;
+ struct g36_asset_view v;
+ int err=g36_assets_validate(av_request.blob,av_request.bytes,av_request.capsule_sha,&v);
+ if(err)return err;
+ if(v.flags!=G36_ASSET_DIAGNOSTIC_MARKER||r->count!=v.count||v.count<3||
+    r->state!=G36_ASSET_REFUSED||r->failed_state!=G36_ASSET_PREFLIGHT||
+    r->native_error!=EEXIST||r->error!=G36_ASSET_NATIVE||r->created||r->removed||r->verified||
+    memcmp(v.asset_id,r->asset_id,32)||memcmp(v.capsule_sha,r->capsule_sha,32))return EINVAL;
+ struct g36_asset_entry e;
+ if(g36_assets_entry(&v,r->entry,&e))return EINVAL;
+ if(!av_shared(&e))return av_verify_existing(c);
+ unsigned shared=0;
+ r->state=G36_ASSET_PREFLIGHT;r->error=r->failed_state=r->native_error=0;
+ for(unsigned pass=0;pass<2;pass++){
+  if(pass)r->state=G36_ASSET_INSTALLING;
+  for(unsigned i=0;i<v.count;i++){
+   r->entry=i;
+   if(g36_assets_entry(&v,i,&e))return av_reuse_error(r,G36_ASSET_WIRE,EINVAL);
+   if((err=av_authorize(c,&v)))return av_reuse_error(r,G36_ASSET_OWNER,err);
+   struct g36_asset_ledger*j=&r->journal[i];
+   unsigned bit=av_shared(&e);
+   if(!pass){
+    if(j->created||j->removed||j->snapshot_valid||(shared&bit))return av_reuse_error(r,G36_ASSET_JOURNAL,EINVAL);
+    shared|=bit;
+    err=bit?av_shared_read(c,&e,j):av_absent(c,&e);
+   }else if(bit){
+    err=av_shared_read(c,&e,j);
+   }else{
+    err=av_create(c,&e,j);
+    r->created+=j->created!=0;
+    if(!err&&(!j->created||!j->snapshot_valid||!j->fileid||j->removed||j->mode!=e.mode||
+       j->observed_bytes!=e.bytes||memcmp(j->observed_sha,e.sha,32)))return av_reuse_error(r,G36_ASSET_JOURNAL,EINVAL);
+   }
+   if(err)return av_reuse_error(r,G36_ASSET_NATIVE,err);
+   if(pass)r->verified++;
+  }
+  if(shared!=3)return av_reuse_error(r,G36_ASSET_JOURNAL,EINVAL);
+ }
+ if((err=av_authorize(c,&v)))return av_reuse_error(r,G36_ASSET_OWNER,err);
+ memcpy(r->plugin_name,v.plugin_name,sizeof(v.plugin_name));
+ memcpy(r->bundle_basename,v.bundle_basename,sizeof(v.bundle_basename));
+ memcpy(r->app_basename,v.app_basename,sizeof(v.app_basename));
+ r->state=G36_ASSET_READY;return 0;
+}
 static int av_run(int rollback){
  if(__atomic_load_n(&av_registered,__ATOMIC_ACQUIRE)!=2)return ENOENT;
  struct av_context context={.context=vfs_context_kernel(),.root=vfs_rootvnode()};if(!context.root)return ENOENT;context.mount=vnode_mount(context.root);
@@ -213,7 +277,7 @@ static int av_run(int rollback){
   error=g36_assets_install(av_request.blob,av_request.bytes,av_request.capsule_sha,&io,&av_receipt);
   if(error==G36_ASSET_NATIVE&&av_receipt.state==G36_ASSET_REFUSED&&
      av_receipt.failed_state==G36_ASSET_PREFLIGHT&&av_receipt.native_error==EEXIST&&!av_receipt.created)
-   error=av_verify_existing(&context);
+   error=av_update(&context);
  }
 done:
  vnode_put(context.root);bzero(av_read_buffer,sizeof(av_read_buffer));return error;

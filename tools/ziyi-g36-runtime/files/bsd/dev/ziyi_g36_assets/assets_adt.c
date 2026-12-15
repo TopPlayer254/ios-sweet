@@ -71,7 +71,7 @@ static int delivery_authorize(void*cookie){
 }
 static int delivery_publish(void*cookie,const struct g36_asset_receipt*r){
  if(delivery_authorize(cookie)||!r||r->error||
-    !((r->state==G36_ASSET_READY&&r->created==r->count&&!r->removed)||
+    !((r->state==G36_ASSET_READY&&(r->created==r->count||(r->count>2&&r->created==r->count-2))&&!r->removed)||
       (r->state==G36_ASSET_REUSED&&!r->created&&!r->removed))||
     r->verified!=r->count||!r->count||
     memcmp(r->asset_id,delivery_policy.asset_id,32)||
@@ -88,6 +88,12 @@ static int delivery_publish(void*cookie,const struct g36_asset_receipt*r){
  uint8_t binary[32]={0},info[32]={0};unsigned found=0;
  for(unsigned i=0;i<view.count;i++){
   struct g36_asset_entry e;if(g36_assets_entry(&view,i,&e))return EINVAL;
+  if(r->state==G36_ASSET_READY&&r->created!=r->count){
+   const struct g36_asset_ledger*j=&r->journal[i];
+   int shared=e.kind==G36_ASSET_FILE&&(!strcmp(e.path,G36_REGISTRAR_PATH)||!strcmp(e.path,G36_REGISTRATION_JOB_PATH));
+   if(!j->snapshot_valid||!j->fileid||j->removed||j->created!=(unsigned)!shared||
+      j->mode!=e.mode||j->observed_bytes!=e.bytes||memcmp(j->observed_sha,e.sha,32))return EPERM;
+  }
   if(e.kind!=G36_ASSET_FILE)continue;
   if(!strcmp(e.path,binary_path)){memcpy(binary,e.sha,32);found|=1;}
   if(!strcmp(e.path,info_path)){memcpy(info,e.sha,32);found|=2;}

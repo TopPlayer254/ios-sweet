@@ -262,7 +262,7 @@
     },
     {
       "path": "bsd/dev/ziyi_g36_assets/assets_adt.c",
-      "sha256": "8d53f7e1b82c75e5352a7aac73c03bd9c1275eaa6fe1ba896c8faff5ed4dc1b4"
+      "sha256": "105fab2fcea74560815d411f7a721554ee26b9604dadfceeef3ac9e7d64aca65"
     },
     {
       "path": "iokit/Kernel/GPUStatus.h",
@@ -281,6 +281,6 @@
       "sha256": "4d90d6b1cdc4d6e803559cbdb6bf08c2af68c2fca357ecd5fe1a328338a1fb47"
     }
   ],
-  "derivedFromPinsSHA256": "2f36fd828d9449fdecaca44b14e5a279186198579176dea407042544eae30806",
-  "derivation": "G42 observe backboardd Metal telemetry without opening marker clients"
+  "derivedFromPinsSHA256": "9201a8c5ffead3d4253d347b22f2bea7d08e3a1dc805cda58fe7d5157a654ff7",
+  "derivation": "G44 verify shared registrar and job twice, exclusive install for versioned files"
 }
