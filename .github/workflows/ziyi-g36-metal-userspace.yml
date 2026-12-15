@@ -20,7 +20,13 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
-          brew install glslang spirv-tools ninja bison flex pkgconf
+          curl -fsSL --retry 3 https://conda.anaconda.org/conda-forge/osx-64/micromamba-2.10.0-0.tar.bz2 -o "$RUNNER_TEMP/mamba.tar.bz2"
+          echo "17b20c4271d65c030a5c86788f5ca86eb575187209f626edabdb8c6a875c6838  $RUNNER_TEMP/mamba.tar.bz2" | shasum -a 256 -c -
+          tar xjf "$RUNNER_TEMP/mamba.tar.bz2" -C "$RUNNER_TEMP" bin/micromamba
+          "$RUNNER_TEMP/bin/micromamba" create -y -p "$RUNNER_TEMP/tools" -c conda-forge llvm-tools=21.1.8 glslang spirv-tools ninja bison flex pkg-config
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/tools/bin/llvm-as" --version
+          "$RUNNER_TEMP/tools/bin/spirv-val" --version
           rustup toolchain install 1.98.0 --profile minimal --target aarch64-apple-ios
           if ! xcrun --sdk iphoneos metal --version; then xcodebuild -downloadComponent MetalToolchain; fi
       - name: Build real Turnip translator bridge and iOS16 Metal plugin
